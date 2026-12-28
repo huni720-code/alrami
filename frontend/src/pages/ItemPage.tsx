@@ -219,7 +219,7 @@ export default function ItemPage() {
         </div>
         {confirming && (
           <div className="rounded-lg bg-redwash p-4" role="alert">
-            <p className="mb-3"><b>{item.display_name}</b>을(를) 달력에서 지울까요? 되돌릴 수 없어요.</p>
+            <p className="mb-3"><b>{item.display_name}</b>, 달력에서 지울까요? 되돌릴 수 없어요.</p>
             <div className="flex gap-2">
               <button type="button" className="btn btn-line" onClick={() => setConfirming(false)}>그대로 두기</button>
               <button type="button" className="btn btn-red" disabled={busy} onClick={remove}>지우기</button>
