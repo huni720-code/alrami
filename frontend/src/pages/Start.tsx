@@ -7,7 +7,7 @@ import { authApi, errorText } from '../lib/api'
 import type { CalendarEvent } from '../lib/api'
 
 const ex = (day: number, type: CalendarEvent['type'], name: string): CalendarEvent => ({
-  date: `2027-03-${String(day).padStart(2, '0')}`, type, item_id: day, kind: 'contract', name, category: '', amount: null, days_left: 0,
+  date: `2027-03-${String(day).padStart(2, '0')}`, type, item_id: day, kind: 'contract', name, owner: null, category: '', amount: null, days_left: 0,
 })
 const EXAMPLE = [ex(2, 'pay', '유튜브'), ex(9, 'end', '엄마 폰'), ex(15, 'pay', '넷플릭스'), ex(18, 'promo', '멜론'), ex(25, 'pay', '정수기'), ex(30, 'end', '인터넷')]
 
@@ -41,7 +41,7 @@ export default function Start() {
           약정 끝나는 날,<br />달력에 적어 두면<br /><span className="text-red">미리 알려드려요</span>
         </h1>
         <p className="mt-4 mb-6 text-[1.0625rem]">
-          휴대폰, 인터넷, 정수기, 구독까지. 이름도 알림 시간도 내 마음대로 정해요.
+          우리집 인터넷, 엄마집 정수기, 아들 휴대폰까지 한곳에 적어요. 이름도 알림 시간도 내 마음대로, 무료로 써요.
         </p>
         <div className="space-y-3">
           <ErrorNote>{error}</ErrorNote>

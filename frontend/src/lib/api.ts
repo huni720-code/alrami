@@ -113,7 +113,6 @@ export interface AdminStats {
   telecom_count: number
   expenses_total: number
   last_crawl_month: string | null
-  outbound_clicks_total: number
   push_devices: number
   reminders_sent_30d: number
   switches_total: number
@@ -241,6 +240,7 @@ export interface ItemInput {
   name?: string | null
   memo?: string | null
   provider?: string | null
+  owner_label?: string | null
   start_date?: string | null
   term_months?: number | null
   end_date?: string | null
@@ -272,6 +272,7 @@ export const itemApi = {
   remove: (id: number) => api.delete(`/contracts/${id}`),
   renew: (id: number, data: { provider?: string; monthly_fee?: number; start_date: string; term_months: number }) =>
     api.post<{ contract: Item; saving_annual: number | null }>(`/contracts/${id}/renew`, data),
+  owners: () => api.get<string[]>('/contracts/owners'),
   estimate: (startDate: string, termMonths: number) =>
     api.get<{ end_date: string; dday: number }>('/contracts/estimate', {
       params: { start_date: startDate, term_months: termMonths },
@@ -286,6 +287,7 @@ export interface CalendarEvent {
   item_id: number
   kind: Kind
   name: string
+  owner: string | null
   category: string
   amount: number | null
   days_left: number
@@ -300,13 +302,16 @@ export interface MonthView {
   after_promo_total: number | null
   undated_count: number
   item_count: number
+  owners: string[]
+  owner: string | null
   events: CalendarEvent[]
   upcoming: CalendarEvent[]
   holidays: { date: string; name: string }[]
 }
 
 export const calendarApi = {
-  month: (year: number, month: number) => api.get<MonthView>('/calendar', { params: { year, month } }),
+  month: (year: number, month: number, owner?: string | null) =>
+    api.get<MonthView>('/calendar', { params: { year, month, ...(owner ? { owner } : {}) } }),
   feed: () => api.get<{ token: string | null }>('/calendar/feed'),
   feedOn: () => api.post<{ token: string }>('/calendar/feed'),
   feedOff: () => api.delete('/calendar/feed'),
@@ -324,13 +329,10 @@ export interface Offer {
   name: string
   url: string
   description: string
-  is_affiliate: boolean
 }
 
 export const offerApi = {
   list: (category: string) => api.get<Offer[]>('/offers', { params: { category } }),
-  click: (contractId: number, offerKey: string) =>
-    api.post('/offers/click', { contract_id: contractId, offer_key: offerKey }),
 }
 
 /** 서버가 준 설명(문장)이 있으면 그대로, 없으면 fallback. 422의 검증 배열도 풀어 준다. */

@@ -16,7 +16,7 @@ from app.schemas.contract import (
     ContractCreate, ContractRenew, ContractResponse, ContractUpdate, ProviderInfoResponse,
     ReminderIn, RenewResponse,
 )
-from app.services.schedule import add_months, display_name, fee_on, next_payment
+from app.services.schedule import add_months, display_name, fee_on, next_payment, owner_labels
 
 router = APIRouter(prefix="/contracts", tags=["약정"])
 
@@ -102,6 +102,15 @@ def estimate_contract(
     return {"end_date": str(end), "dday": _dday(end)}
 
 
+# ── 적어 둔 집·사람 (입력할 때 고르기용) ─────────────────────────
+
+@router.get("/owners", response_model=List[str])
+def list_owners(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return owner_labels(
+        db.query(Contract).filter(Contract.user_id == current_user.id, Contract.is_active.is_(True)).order_by(Contract.id)
+    )
+
+
 # ── 약정 확인 도우미 (provider_info) ─────────────────────────────
 
 @router.get("/provider-info", response_model=List[ProviderInfoResponse])
@@ -152,6 +161,7 @@ def create_contract(
 ):
     data = body.model_dump(exclude={"reminders"})
     data["name"] = data["name"] or None
+    data["owner_label"] = data["owner_label"] or None
     data["provider"] = data["provider"] or ""
     data["pay_cycle"] = data["pay_cycle"] or "monthly"
     # 직접 고른 날짜면 확정, 가입일+기간으로 계산했으면 추정
@@ -182,8 +192,9 @@ def update_contract(
     for field in ("kind", "category", "provider", "pay_cycle", "accuracy", "is_active"):
         if field in data and data[field] is None:
             del data[field]
-    if "name" in data:
-        data["name"] = data["name"] or None
+    for field in ("name", "owner_label"):
+        if field in data:
+            data[field] = data[field] or None
     prev_end = contract.end_date
 
     for field, value in data.items():

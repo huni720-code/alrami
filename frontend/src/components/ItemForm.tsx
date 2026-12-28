@@ -14,7 +14,7 @@ const DAYS = Array.from({ length: 31 }, (_, i) => i + 1)
 const OTHER = '다른 회사'
 const MONTHS = DAYS.slice(0, 12)
 
-export interface ItemDefaults { kind: Kind; category: string; name?: string; date?: string; item?: Item }
+export interface ItemDefaults { kind: Kind; category: string; name?: string; date?: string; owner?: string; item?: Item }
 
 const onlyDigits = (s: string) => s.replace(/\D/g, '').slice(0, 8)
 const withComma = (s: string) => (s ? Number(s).toLocaleString('ko-KR') : '')
@@ -34,6 +34,27 @@ function startingReminders(kind: Kind): Reminder[] {
   if (kind === 'contract') return [at('end', 30), at('end', 7)]
   if (kind === 'subscription') return [at('pay', 1)]
   return [at('end', 1)]
+}
+
+const COMMON_OWNERS = ['우리집', '엄마집', '아들', '딸']
+const NEW_OWNER = '직접 적기'
+
+/** 누구 것인지. 전에 적은 이름이 먼저 나오고, 다시 누르면 지워진다. */
+function OwnerField({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+  const [mine, setMine] = useState<string[]>([])
+  const [typing, setTyping] = useState(false)
+  useEffect(() => { itemApi.owners().then((r) => setMine(r.data)).catch(() => {}) }, [])
+  const options = [...new Set([...mine, ...COMMON_OWNERS, ...(value && !typing ? [value] : [])])]
+  return (
+    <Field label="누구 것인가요?" htmlFor={typing ? id : undefined} hint="적어 두면 달력에서 따로 골라 볼 수 있어요. 안 골라도 돼요.">
+      <Picks label="누구 것인지 고르기" options={[...options, NEW_OWNER].map((o) => ({ value: o, label: o }))} value={typing ? NEW_OWNER : value}
+        onChange={(o) => {
+          setTyping(o === NEW_OWNER)
+          onChange(o === NEW_OWNER || o === value ? '' : o)
+        }} />
+      {typing && <input id={id} className="field mt-2" maxLength={20} placeholder="예: 할머니 댁" autoFocus value={value} onChange={(e) => onChange(e.target.value)} />}
+    </Field>
+  )
 }
 
 /** 회사 고객센터 안내. 확인된 번호가 있는 회사만 보여준다. */
@@ -66,6 +87,7 @@ export default function ItemForm({ defaults, submitLabel, onSubmit }: {
   const errorRef = useRef<HTMLDivElement>(null)
 
   const [name, setName] = useState(item ? item.name ?? '' : defaults.name ?? '')
+  const [owner, setOwner] = useState(item?.owner_label ?? defaults.owner ?? '')
   const [provider, setProvider] = useState(item?.provider ?? '')
   const known = PROVIDERS[category] ?? []
   const [otherProvider, setOtherProvider] = useState(known.length === 0 || (!!item?.provider && !known.includes(item.provider)))
@@ -137,7 +159,7 @@ export default function ItemForm({ defaults, submitLabel, onSubmit }: {
     }
     const num = (s: string) => (s === '' ? null : Number(s))
     const data: ItemInput = {
-      kind, category, name: name.trim() || null, memo: memo.trim() || null,
+      kind, category, name: name.trim() || null, owner_label: owner.trim() || null, memo: memo.trim() || null,
       reminders: reminders.filter((r) => anchors.includes(r.anchor))
         .map(({ anchor, days_before, at_time, is_on }) => ({ anchor, days_before, at_time, is_on })),
     }
@@ -171,6 +193,8 @@ export default function ItemForm({ defaults, submitLabel, onSubmit }: {
         <input id={id('name')} className="field text-xl font-bold" maxLength={30} placeholder={example} value={name}
           onChange={(e) => setName(e.target.value)} />
       </Field>
+
+      <OwnerField id={id('owner')} value={owner} onChange={setOwner} />
 
       {kind === 'contract' && (
         <Field label="회사" htmlFor={otherProvider ? id('provider') : undefined}>

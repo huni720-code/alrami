@@ -16,7 +16,7 @@ from app.models.reminder import ContractReminder, PushSubscription, ReminderSend
 from app.models.user import User
 from app.services import reminders as rem
 from app.services.ics import _fold, _trigger
-from app.services.schedule import add_months, fee_on, payment_dates
+from app.services.schedule import add_months, fee_on, full_name, payment_dates
 
 
 def make(client, **kw):
@@ -291,13 +291,49 @@ def test_cron_endpoint_needs_secret(client, monkeypatch):
     assert client.post("/api/internal/reminders", headers={"X-Cron-Secret": "s3"}).json() == {"sent": 0}
 
 
-def test_offer_click_recorded(me, db):
-    from app.models.reminder import OutboundClick
-    c = make(me, kind="contract", category="휴대폰", end_date="2027-05-20", pay_day=None)
-    assert [o["key"] for o in me.get("/api/offers", params={"category": "휴대폰"}).json()] == ["smartchoice", "moyo"]
-    assert me.post("/api/offers/click", json={"contract_id": c["id"], "offer_key": "moyo"}).status_code == 204
-    assert me.post("/api/offers/click", json={"contract_id": c["id"], "offer_key": "zzz"}).status_code == 404
-    assert db.query(OutboundClick).one().offer_key == "moyo"
+def test_offers_are_plain_links(me):
+    offers = me.get("/api/offers", params={"category": "휴대폰"}).json()
+    assert [o["key"] for o in offers] == ["smartchoice", "moyo"]
+    assert me.get("/api/offers", params={"category": "정수기"}).json() == []
+
+
+def test_owner_filters_calendar_and_totals(me):
+    make(me, name="넷플릭스", owner_label="우리집", monthly_fee=10000)
+    make(me, name="정수기", owner_label="엄마집", monthly_fee=30000)
+    make(me, name="멜론", monthly_fee=5000)
+    t = add_months(today_kst(), 1)
+    q = {"year": t.year, "month": t.month}
+    everything = me.get("/api/calendar", params=q).json()
+    assert (everything["total"], everything["owner"], everything["owners"]) == (45000, None, ["우리집", "엄마집"])
+    mom = me.get("/api/calendar", params=q | {"owner": "엄마집"}).json()
+    assert (mom["total"], mom["item_count"], mom["owners"]) == (30000, 1, ["우리집", "엄마집"])
+    assert {e["name"] for e in mom["events"] + mom["upcoming"]} == {"정수기"}
+    # 없는 집을 고르면 빈 달력이 아니라 전체
+    assert me.get("/api/calendar", params=q | {"owner": "이모집"}).json()["item_count"] == 3
+
+
+def test_owner_can_be_cleared_and_is_private(me, client):
+    c = make(me, owner_label=" 아들 ")
+    assert me.get("/api/contracts/owners").json() == ["아들"]
+    assert me.patch(f"/api/contracts/{c['id']}", json={"owner_label": ""}).json()["owner_label"] is None
+    assert me.get("/api/contracts/owners").json() == []
+    make(me, owner_label="아들")
+    other = client.post("/api/auth/guest").json()["access_token"]
+    assert client.get("/api/contracts/owners", headers={"Authorization": f"Bearer {other}"}).json() == []
+
+
+@pytest.mark.parametrize("owner,name,expected", [
+    ("엄마집", "정수기", "엄마집 정수기"),
+    ("엄마집", "엄마 정수기", "엄마 정수기"),
+    ("아들", "아들 휴대폰", "아들 휴대폰"),
+    ("우리집", "우리은행 적금", "우리집 우리은행 적금"),
+    (None, "넷플릭스", "넷플릭스"),
+])
+def test_alert_says_whose(owner, name, expected):
+    assert full_name(item(owner_label=owner, name=name)) == expected
+    title, _ = rem.build_message(item(owner_label=owner, name=name, end_date=date(2027, 1, 8), accuracy="confirmed", kind="contract"),
+                                 "end", date(2027, 1, 8), date(2027, 1, 1))
+    assert title == f"{expected}, 7일 뒤 끝나요"
 
 
 def test_admin_stats_for_admin_only(me, db):
@@ -308,4 +344,4 @@ def test_admin_stats_for_admin_only(me, db):
     stats = me.get("/api/admin/stats")
     assert stats.status_code == 200
     assert stats.json()["contracts_active"] == 1
-    assert {"push_devices", "reminders_sent_30d", "outbound_clicks_total"} <= stats.json().keys()
+    assert {"push_devices", "reminders_sent_30d"} <= stats.json().keys()

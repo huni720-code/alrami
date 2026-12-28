@@ -59,12 +59,11 @@ export default function Overview() {
         <StatCard label="활성 알람" value={`${stats.alarms_active}개`} sub="전체 사용자" />
       </div>
 
-      {/* 알림·수요 */}
-      <p className="text-xs font-semibold text-gray-400 mb-3">알림과 갈아타기 수요</p>
+      {/* 알림 */}
+      <p className="text-xs font-semibold text-gray-400 mb-3">알림</p>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard label="알림 켠 기기" value={`${stats.push_devices}대`} sub="휴대폰·PC" />
         <StatCard label="보낸 알림" value={`${stats.reminders_sent_30d}건`} sub="최근 30일" />
-        <StatCard label="비교 링크 클릭" value={`${stats.outbound_clicks_total}회`} sub="제휴 협상 근거" />
       </div>
 
       {/* 약정 */}

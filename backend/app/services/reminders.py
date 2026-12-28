@@ -14,7 +14,7 @@ from app.models.reminder import ContractReminder, PushSubscription, ReminderSend
 from app.models.user import User
 from app.services.notification import send_email, send_kakao_alimtalk
 from app.services.push import push_enabled, send_push
-from app.services.schedule import display_name, fee_on, occurs_on
+from app.services.schedule import full_name, fee_on, occurs_on
 
 logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
@@ -31,7 +31,7 @@ def _when(delta: int) -> str:
 
 
 def build_message(c: Contract, anchor: str, day: date, today: date) -> tuple[str, str]:
-    name, delta = display_name(c), (day - today).days
+    name, delta = full_name(c), (day - today).days
     md = f"{day.month}월 {day.day}일"
     if anchor == "end":
         if c.kind == "etc":
@@ -65,7 +65,7 @@ def _deliver(db: Session, user: User, c: Contract, r: ContractReminder, day: dat
     if settings.KAKAO_ALIMTALK_KEY and settings.KAKAO_SENDER_KEY and user.phone and r.anchor == "end":
         delta = (day - today).days
         ok = asyncio.run(send_kakao_alimtalk(user.phone, settings.KAKAO_CONTRACT_TEMPLATE_CODE, {
-            "username": user.username, "category": c.category, "provider": display_name(c),
+            "username": user.username, "category": c.category, "provider": full_name(c),
             "end_date": day.strftime("%Y년 %m월 %d일"),
             "dday": "D-Day" if delta == 0 else f"D-{delta}" if delta > 0 else f"D+{-delta}",
             "message": body, "link": f"{settings.SERVICE_URL}/items/{c.id}",

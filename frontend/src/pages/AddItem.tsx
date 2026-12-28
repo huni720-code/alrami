@@ -16,6 +16,7 @@ export default function AddItem() {
   const { showToast } = useToast()
   const kind = KINDS.find((k) => k === params.get('kind'))
   const category = params.get('category')?.slice(0, 20)
+  const owner = params.get('owner')?.slice(0, 20)
   const rawDate = params.get('date')
   const date = rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : undefined
 
@@ -24,7 +25,7 @@ export default function AddItem() {
       <div className="mx-auto max-w-lg">
         <BackBar title={`${category === '기한' ? '날짜' : category} 적기`} fallback="/add" />
         <ItemForm
-          defaults={{ kind, category, name: params.get('name')?.slice(0, 30), date }}
+          defaults={{ kind, category, name: params.get('name')?.slice(0, 30), date, owner }}
           submitLabel="달력에 적기"
           onSubmit={async (data) => {
             const { data: item } = await itemApi.create(data)
@@ -50,6 +51,7 @@ export default function AddItem() {
                 const q = new URLSearchParams({ kind: p.kind, category: p.category })
                 if (p.name) q.set('name', p.name)
                 if (date) q.set('date', date)
+                if (owner) q.set('owner', owner)
                 return (
                   <li key={p.label} className="border-b border-line odd:border-r">
                     <Link to={`/add?${q}`} className="flex min-h-14 items-center px-3 text-[1.0625rem] hover:bg-field">{p.label}</Link>

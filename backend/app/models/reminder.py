@@ -53,15 +53,3 @@ class PushSubscription(Base):
     created_at = Column(DateTime(timezone=True), default=_now, nullable=False)
 
     user = relationship("User", back_populates="push_subscriptions")
-
-
-class OutboundClick(Base):
-    """'바꿀 때 볼 곳' 링크를 누른 기록. 제휴 협상에 쓸 실제 수요 근거."""
-    __tablename__ = "outbound_clicks"
-
-    id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
-    category = Column(String, nullable=False)
-    offer_key = Column(String, nullable=False)
-    dday = Column(Integer, nullable=True)
-    created_at = Column(DateTime(timezone=True), default=_now, nullable=False)

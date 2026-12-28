@@ -1,4 +1,4 @@
-"""calendar items, per-item reminders, web push, outbound clicks
+"""calendar items, per-item reminders, web push
 
 Revision ID: a9b0c1d2e3f4
 Revises: f7a8b9c0d1e2
@@ -68,18 +68,6 @@ def upgrade() -> None:
     )
     op.create_index("ix_push_subscriptions_id", "push_subscriptions", ["id"])
     op.create_index("ix_push_subscriptions_user_id", "push_subscriptions", ["user_id"])
-    op.create_table(
-        "outbound_clicks",
-        sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
-        sa.Column("category", sa.String(), nullable=False),
-        sa.Column("offer_key", sa.String(), nullable=False),
-        sa.Column("dday", sa.Integer(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-    )
-    op.create_index("ix_outbound_clicks_id", "outbound_clicks", ["id"])
-    op.create_index("ix_outbound_clicks_user_id", "outbound_clicks", ["user_id"])
-
     bind = op.get_bind()
     now = datetime.now(timezone.utc)
     rows = bind.execute(sa.text(
@@ -103,7 +91,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_table("outbound_clicks")
     op.drop_table("push_subscriptions")
     op.drop_table("reminder_sends")
     op.drop_table("contract_reminders")

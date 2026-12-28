@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import AlertNudge from '../components/AlertNudge'
 import Layout from '../components/Layout'
+import OwnerPicks from '../components/OwnerPicks'
 import MonthSheet from '../components/MonthSheet'
 import { LoadFailed, Loading } from '../components/ui'
 import { calendarApi } from '../lib/api'
@@ -23,7 +24,7 @@ function EventRow({ e, withDate }: { e: CalendarEvent; withDate: boolean }) {
         )}
         <span className="min-w-0 flex-1">
           <b className="block truncate text-[1.0625rem]">{e.name}</b>
-          <span className={e.type === 'pay' ? 'text-ink2' : 'text-red'}>{eventLabel(e)}</span>
+          <span className={e.type === 'pay' ? 'text-ink2' : 'text-red'}>{e.owner && `${e.owner} · `}{eventLabel(e)}</span>
         </span>
         <span className={`shrink-0 ${e.days_left >= 0 && e.days_left <= 7 ? 'font-bold' : 'text-ink2'}`}>{daysLeft(e.days_left)}</span>
       </Link>
@@ -42,6 +43,7 @@ function parseMonth(raw: string | null) {
 export default function CalendarPage() {
   const [params, setParams] = useSearchParams()
   const { year, month } = parseMonth(params.get('m'))
+  const owner = params.get('o')
   const [view, setView] = useState<MonthView | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -50,18 +52,26 @@ export default function CalendarPage() {
 
   useEffect(() => {
     let alive = true
-    calendarApi.month(year, month)
+    calendarApi.month(year, month, owner)
       .then((r) => { if (alive) { setView(r.data); setFailed(false) } })
       .catch(() => { if (alive) setFailed(true) })
     return () => { alive = false }
-  }, [year, month, attempt])
+  }, [year, month, owner, attempt])
 
   const move = useCallback((step: number) => {
     const index = year * 12 + month - 1 + step
     setTurn(step > 0 ? 'next' : 'prev')
     setSelected(null)
-    setParams({ m: `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}` }, { replace: true })
-  }, [year, month, setParams])
+    const m = `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`
+    setParams({ m, ...(owner ? { o: owner } : {}) }, { replace: true })
+  }, [year, month, owner, setParams])
+
+  const pickOwner = (next: string | null) => {
+    const q = new URLSearchParams(params)
+    if (next) q.set('o', next)
+    else q.delete('o')
+    setParams(q, { replace: true })
+  }
 
   if (failed) return <Layout><LoadFailed onRetry={() => { setFailed(false); setAttempt((n) => n + 1) }} /></Layout>
   if (!view) return <Layout><Loading /></Layout>
@@ -84,7 +94,7 @@ export default function CalendarPage() {
             <div className="flex items-center">
               {!isThisMonth && (
                 <button type="button" className="min-h-11 px-2 font-bold underline underline-offset-4"
-                  onClick={() => { setTurn(null); setSelected(null); setParams({}, { replace: true }) }}>
+                  onClick={() => { setTurn(null); setSelected(null); setParams(owner ? { o: owner } : {}, { replace: true }) }}>
                   이번 달
                 </button>
               )}
@@ -92,6 +102,7 @@ export default function CalendarPage() {
               <button type="button" aria-label="다음 달" onClick={() => move(1)} className="flex size-11 items-center justify-center"><ChevronRight /></button>
             </div>
           </header>
+          <OwnerPicks owners={view.owners} value={view.owner} onChange={pickOwner} />
           <div className="overflow-hidden px-2">
             <div key={sheetKey} className={turn ? `sheet-${turn}` : ''}>
               <MonthSheet {...view} selected={selected} onSelect={(d) => setSelected((cur) => (cur === d ? null : d))} />
@@ -103,7 +114,7 @@ export default function CalendarPage() {
           {view.item_count > 0 && (
             <section className="px-5 pt-5" aria-label="나가는 돈">
               <p className="flex items-baseline justify-between gap-3">
-                <span>{isThisMonth ? '이번 달' : `${view.month}월에`} 나가는 돈</span>
+                <span>{view.owner && `${view.owner} `}{isThisMonth ? '이번 달' : `${view.month}월에`} 나가는 돈</span>
                 <b className="num text-2xl">{won(view.total)}</b>
               </p>
               {view.remaining !== null && view.remaining > 0 && view.remaining !== view.total && (
@@ -133,7 +144,7 @@ export default function CalendarPage() {
                 ? <ul>{dayEvents.map((e) => <EventRow key={`${e.type}${e.item_id}`} e={e} withDate={false} />)}</ul>
                 : <p className="px-5 py-4 text-ink2">적어 둔 일이 없어요.</p>}
               <div className="px-5 pt-4">
-                <Link to={`/add?date=${selected}`} className="btn btn-line">이날에 적기</Link>
+                <Link to={`/add?${new URLSearchParams({ date: selected, ...(view.owner ? { owner: view.owner } : {}) })}`} className="btn btn-line">이날에 적기</Link>
               </div>
             </section>
           ) : view.item_count === 0 ? (
@@ -144,7 +155,7 @@ export default function CalendarPage() {
             </section>
           ) : (
             <section className="pt-5">
-              <h2 className="border-b border-ink px-5 pb-2 text-lg font-bold">다가오는 일</h2>
+              <h2 className="border-b border-ink px-5 pb-2 text-lg font-bold">{view.owner && `${view.owner} `}다가오는 일</h2>
               {view.upcoming.length > 0
                 ? <ul>{view.upcoming.map((e) => <EventRow key={`${e.type}${e.item_id}${e.date}`} e={e} withDate />)}</ul>
                 : <p className="px-5 py-4 text-ink2">두 달 안에는 챙길 일이 없어요.</p>}

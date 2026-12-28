@@ -22,6 +22,7 @@ function headline(item: Item) {
 
 function Facts({ item }: { item: Item }) {
   const rows: [string, string][] = []
+  if (item.owner_label) rows.push(['누구 것', item.owner_label])
   if (item.end_date) rows.push([item.kind === 'etc' ? '날짜' : '끝나는 날', fullDate(item.end_date) + (item.accuracy === 'estimated' ? '쯤 (추정)' : '')])
   if (item.provider) rows.push(['회사', item.provider])
   if (item.current_fee !== null) {
@@ -134,17 +135,13 @@ function Decide({ item, onChange }: { item: Item; onChange: (i: Item) => void })
           <ul className="mt-1">
             {offers.map((o) => (
               <li key={o.key} className="border-b border-line">
-                <a href={o.url} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center gap-3 py-2.5"
-                  onClick={() => { offerApi.click(item.id, o.key).catch(() => {}) }}>
-                  <span className="flex-1"><b>{o.name}</b><br /><span className="text-ink2">{o.description}{o.is_affiliate && ' · 제휴'}</span></span>
+                <a href={o.url} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center gap-3 py-2.5">
+                  <span className="flex-1"><b>{o.name}</b><br /><span className="text-ink2">{o.description}</span></span>
                   <ExternalLink size={18} aria-hidden />
                 </a>
               </li>
             ))}
           </ul>
-          <p className="pt-2 text-sm text-ink2">
-            {offers.some((o) => o.is_affiliate) ? '제휴 표시가 있는 곳은 가입하면 만기톡이 수수료를 받아요.' : '만기톡이 수수료를 받지 않는 곳이에요.'}
-          </p>
         </div>
       )}
     </section>

@@ -10,6 +10,16 @@ const GROUPS: { kind: Kind; title: string }[] = [
   { kind: 'contract', title: '약정' }, { kind: 'subscription', title: '구독' }, { kind: 'etc', title: '그 밖의 날' },
 ]
 
+/** 누구 것인지 적었으면 집·사람별로, 아니면 종류별로 묶는다. */
+function grouped(items: Item[]) {
+  const owners = [...new Set(items.map((i) => i.owner_label).filter((o) => o !== null))]
+  if (!owners.length) return GROUPS.map(({ kind, title }) => ({ title, group: items.filter((i) => i.kind === kind) }))
+  return [
+    ...owners.map((o) => ({ title: o, group: items.filter((i) => i.owner_label === o) })),
+    { title: '누구 것인지 안 적은 것', group: items.filter((i) => i.owner_label === null) },
+  ]
+}
+
 function detail(i: Item) {
   if (i.kind === 'subscription') return i.next_payment_date ? `다음 결제 ${monthDay(i.next_payment_date)}` : ''
   if (!i.end_date) return ''
@@ -43,12 +53,11 @@ export default function ListPage() {
           <Link to="/add" className="btn btn-ink">첫 줄 적기</Link>
         </div>
       )}
-      {GROUPS.map(({ kind, title }) => {
-        const group = items.filter((i) => i.kind === kind)
+      {grouped(items).map(({ title, group }) => {
         if (!group.length) return null
         return (
-          <section key={kind} className="pt-7">
-            <h2 className="border-b border-ink px-5 pb-2 text-lg font-bold">{title}</h2>
+          <section key={title} className="pt-7">
+            <h2 className="border-b border-ink px-5 pb-2 text-lg font-bold">{title} <span className="num font-normal text-ink2">{group.length}</span></h2>
             <ul>
               {group.map((i) => (
                 <li key={i.id} className="border-b border-line">

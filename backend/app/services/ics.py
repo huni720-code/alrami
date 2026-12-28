@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 from typing import Iterable
 
-from app.services.schedule import Event, display_name
+from app.services.schedule import Event, full_name
 
 _LABEL = {"end": "끝나는 날", "promo": "할인 끝", "pay": "결제"}
 
@@ -47,7 +47,7 @@ def build_feed(events: Iterable[Event], now: datetime) -> str:
     ]
     for e in events:
         c = e.contract
-        label = display_name(c) if (e.type == "end" and c.kind == "etc") else f"{display_name(c)} {_LABEL[e.type]}"
+        label = full_name(c) if (e.type == "end" and c.kind == "etc") else f"{full_name(c)} {_LABEL[e.type]}"
         details = []
         if e.type == "pay" and e.amount is not None:
             details.append(f"{e.amount:,}원")

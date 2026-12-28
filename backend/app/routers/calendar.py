@@ -15,7 +15,7 @@ from app.core.deps import get_current_user
 from app.models.contract import Contract
 from app.models.user import User
 from app.services.ics import build_feed
-from app.services.schedule import Event, add_months, display_name, events_between, fee_on
+from app.services.schedule import Event, add_months, display_name, events_between, fee_on, owner_labels
 
 router = APIRouter(prefix="/calendar", tags=["캘린더"])
 
@@ -29,6 +29,7 @@ class CalendarEvent(BaseModel):
     item_id: int
     kind: str
     name: str
+    owner: Optional[str]
     category: str
     amount: Optional[int]
     days_left: int
@@ -48,6 +49,8 @@ class MonthResponse(BaseModel):
     after_promo_total: Optional[int]  # 지금 할인이 모두 끝나면 매달 나갈 돈. 할인 중인 항목이 없으면 None
     undated_count: int         # 결제일을 몰라 합계에만 들어간 항목 수
     item_count: int
+    owners: List[str]          # 적어 둔 집·사람. 고르기 단추용
+    owner: Optional[str]       # 지금 골라 보는 집·사람. None이면 전체
     events: List[CalendarEvent]
     upcoming: List[CalendarEvent]
     holidays: List[Holiday]
@@ -71,6 +74,7 @@ def _active(db: Session, user: User) -> List[Contract]:
 def _event_out(e: Event, today: date) -> CalendarEvent:
     return CalendarEvent(
         date=e.date, type=e.type, item_id=e.contract.id, kind=e.contract.kind, name=display_name(e.contract),
+        owner=e.contract.owner_label,
         category=e.contract.category, amount=e.amount, days_left=(e.date - today).days,
     )
 
@@ -92,12 +96,18 @@ def _undated_monthly(c: Contract) -> bool:
 def month_view(
     year: int = Query(..., ge=2020, le=2045),
     month: int = Query(..., ge=1, le=12),
+    owner: Optional[str] = Query(None, max_length=20),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     today = today_kst()
     first, last = date(year, month, 1), date(year, month, monthrange(year, month)[1])
     items = _active(db, current_user)
+    owners = owner_labels(items)
+    # 마지막 항목을 지웠거나 이름을 바꿔 없어진 집이면 전체를 보여준다.
+    owner = owner if owner in owners else None
+    if owner:
+        items = [c for c in items if c.owner_label == owner]
     events = _collect(items, first, last, today)
 
     undated = [c for c in items if _undated_monthly(c)]
@@ -123,6 +133,7 @@ def month_view(
         if (year, month) == (today.year, today.month) else None,
         after_promo_total=after_promo,
         undated_count=len(undated), item_count=len(items), events=events,
+        owners=owners, owner=owner,
         upcoming=_collect(items, today, today + timedelta(days=UPCOMING_DAYS), today)[:UPCOMING_LIMIT],
         holidays=[Holiday(date=d, name=n) for d, n in sorted(_holidays(year).items()) if d.month == month],
     )

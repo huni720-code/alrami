@@ -44,7 +44,7 @@ def db():
     session = SessionLocal()
     yield session
     session.rollback()
-    session.execute(text("TRUNCATE users, outbound_clicks RESTART IDENTITY CASCADE"))
+    session.execute(text("TRUNCATE users RESTART IDENTITY CASCADE"))
     session.commit()
     session.close()
 

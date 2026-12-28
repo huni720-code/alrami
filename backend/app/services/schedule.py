@@ -2,7 +2,7 @@
 from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date
-from typing import Iterator, Optional
+from typing import Iterable, Iterator, Optional
 
 from app.core.clock import KST
 from app.models.contract import Contract
@@ -16,9 +16,23 @@ def add_months(d: date, months: int) -> date:
 
 
 def display_name(c: Contract) -> str:
-    if c.name:
-        return c.name
-    return " ".join(p for p in (c.owner_label, c.provider, c.category) if p)
+    return c.name or " ".join(p for p in (c.provider, c.category) if p)
+
+
+def owner_labels(items: Iterable[Contract]) -> list[str]:
+    """적어 둔 집·사람 이름. 먼저 적은 순서."""
+    return list(dict.fromkeys(c.owner_label for c in items if c.owner_label))
+
+
+def full_name(c: Contract) -> str:
+    """앱 밖(알림, 휴대폰 달력)에서 쓰는 이름. 누구 것인지까지 붙인다.
+
+    '엄마집' 항목의 이름이 이미 '엄마 정수기'면 다시 붙이지 않는다.
+    """
+    name, owner = display_name(c), c.owner_label
+    if not owner or name.split()[0] in (owner, owner.removesuffix("집")):
+        return name
+    return f"{owner} {name}"
 
 
 def fee_on(c: Contract, d: date) -> Optional[int]:
