@@ -179,6 +179,19 @@ def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)):
     return MessageResponse(message="비밀번호를 바꿨어요")
 
 
+@router.post("/guest", response_model=Token, status_code=status.HTTP_201_CREATED)
+def start_as_guest(db: Session = Depends(get_db)):
+    """가입 없이 바로 시작. 나중에 /users/me/claim 으로 전화번호를 붙인다."""
+    user = User(
+        username="손님",
+        hashed_password=get_password_hash(secrets.token_urlsafe(32)),
+        auth_provider="guest",
+    )
+    db.add(user)
+    db.commit()
+    return Token(access_token=create_access_token(data={"sub": str(user.id)}))
+
+
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register(user_in: UserCreate, db: Session = Depends(get_db)):
     # 식별자 = 전화번호(필수). 정규화 후 중복 검사.

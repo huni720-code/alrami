@@ -28,7 +28,7 @@ class UserCreate(BaseModel):
 
 class UserResponse(BaseModel):
     id: int
-    email: str
+    email: Optional[str] = None  # 전화번호만으로 가입하면 없다
     username: str
     phone: Optional[str] = None
     is_active: bool
@@ -42,6 +42,19 @@ class UserResponse(BaseModel):
 class UserUpdate(BaseModel):
     phone: Optional[str] = None
     username: Optional[str] = None
+
+
+class ClaimRequest(BaseModel):
+    """가입 없이 쓰던 계정에 전화번호와 비밀번호를 붙인다."""
+    phone: str
+    password: str
+
+    @field_validator("password")
+    @classmethod
+    def password_min_length(cls, v: str) -> str:
+        if len(v) < 8:
+            raise ValueError("비밀번호는 8자 이상이어야 합니다.")
+        return v
 
 
 class LoginRequest(BaseModel):

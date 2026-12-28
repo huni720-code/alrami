@@ -2,13 +2,17 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#10b981" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-    <title>만기톡 — 약정 만료 알림</title>
+    <title>만기톡</title>
+    <meta name="description" content="약정이 끝나는 날과 구독 결제일을 달력에 적어 두면 정한 시간에 알려드려요." />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <meta name="apple-mobile-web-app-title" content="만기톡" />
+    <script>
+      try { if (localStorage.getItem('text_size') === 'large') document.documentElement.dataset.text = 'large' } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -12,10 +12,12 @@ from app.models.contract import Contract
 from app.models.provider_info import ProviderInfo
 from app.models.contract_switch_log import ContractSwitchLog
 from app.models.market_benchmark import MarketBenchmark
+from app.models.reminder import ContractReminder, OutboundClick, PushSubscription, ReminderSend
 
 __all__ = [
     "User", "Alarm", "Expense", "Card", "CardBenefit", "TelecomPlan",
     "CrawlTask", "AdminLog", "SavingBenchmark", "UserProfile",
     "UserCard", "CardTransaction", "UserConsent",
     "Contract", "ProviderInfo", "ContractSwitchLog", "MarketBenchmark",
+    "ContractReminder", "ReminderSend", "PushSubscription", "OutboundClick",
 ]

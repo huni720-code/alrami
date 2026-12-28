@@ -16,29 +16,8 @@ from app.services.notification import send_email, send_kakao_alimtalk
 logger = logging.getLogger(__name__)
 _scheduler = BackgroundScheduler(timezone="Asia/Seoul")
 
-# 약정 D-day 트리거 기준 (일)
-# D-30 / D-7 = 만료 임박, D-Day(0) = 만료 당일, D+7(-7) = 만료 후 7일(갈아타기 골든타임)
-CONTRACT_DDAY_TRIGGERS = (30, 7, 0, -7)
-
-# 알림 시점 사용자 설정이 없을 때의 기본값 (UserProfile.alarm_days 기본과 동일)
-DEFAULT_ALARM_DAYS = [30, 7, 0, -7]
-
 # 통신 카테고리 (휴대폰/인터넷/TV) — D+7 메시지 분기용
 _TELECOM_CATS = {"휴대폰", "인터넷", "TV"}
-
-
-def _contract_dday_message(category: str, delta: int) -> str:
-    """D-day 카테고리별 정보성 본문. 링크/금액 없음(정보성 유지)."""
-    if delta < 0:
-        if category in _TELECOM_CATS:
-            return "약정이 끝났어요. 지금이 바꾸기 가장 좋은 시기예요"
-        return "의무기간이 끝났어요. 소유권 이전·해지를 확인해 보세요"
-    if delta == 0:
-        if category in _TELECOM_CATS:
-            return "오늘 약정이 만료돼요. 그대로 두면 혜택 없이 이어져요"
-        return "오늘 의무기간이 끝나요"
-    # D-30 / D-7 임박 안내
-    return f"약정 만료가 D-{delta}일 남았어요. 갈아타기 좋은 조건을 확인해 보세요"
 
 
 # ──────────────────────────────────────────────────────────────
@@ -84,168 +63,20 @@ def _run_async(coro) -> None:
     asyncio.run(coro)
 
 
-def _user_alarm_days(db, user_id: int) -> list[int]:
-    """사용자가 켜둔 알림 시점(delta 리스트)을 반환.
-    설정(UserProfile.alarm_days)이 없거나 파싱 실패 시 기본값.
-    """
-    import json  # noqa: PLC0415
-
-    profile = (
-        db.query(UserProfile)
-        .filter(UserProfile.user_id == user_id)
-        .first()
-    )
-    raw = getattr(profile, "alarm_days", None) if profile else None
-    if not raw:
-        return DEFAULT_ALARM_DAYS
-    try:
-        parsed = json.loads(raw)
-    except (ValueError, TypeError):
-        return DEFAULT_ALARM_DAYS
-    if not isinstance(parsed, list) or not all(isinstance(x, int) for x in parsed):
-        return DEFAULT_ALARM_DAYS
-    return parsed
-
-
-def _dday_label(delta: int) -> str:
-    """delta 일수를 D-day 라벨로. 음수(만료 후)는 D+N."""
-    if delta > 0:
-        return f"D-{delta}"
-    if delta == 0:
-        return "D-Day"
-    return f"D+{abs(delta)}"
-
-
-def _build_contract_email(username: str, contract: Contract, delta: int) -> str:
-    expired = delta < 0
-    urgency = "안내" if (expired or delta > 7) else "긴급"
-    when = "만료됐어요" if expired else "만료됩니다"
-    headline = (
-        f"{contract.provider} {contract.category} 약정이 "
-        f"{contract.end_date}에 {when} ({_dday_label(delta)})."
-    )
-    body = _contract_dday_message(contract.category, delta)
-    return (
-        f"<h2>안녕하세요, {username}님!</h2>"
-        f"<p>[{urgency}] {headline}</p>"
-        f"<p>{body}</p>"
-        f'<p><a href="{settings.SERVICE_URL}/dashboard">약정 확인하기 →</a></p>'
-    )
-
-
 # ──────────────────────────────────────────────────────────────
-# 작업 1: 매일 오전 9시 — 약정 만기 D-day 알림 (다품목)
+# 작업 1: 30분마다 — 항목별 알림 (app/services/reminders.py)
 # ──────────────────────────────────────────────────────────────
-#
-# 대상: Contract 모델의 is_active=True 약정 전체
-# 트리거: end_date 기준 D-30 / D-7 / D-Day / D+7 (사용자별 alarm_days 설정으로 on/off)
-# 채널: 카카오 알림톡(정보성) → 키 없으면 [KAKAO-DEV] 로그
-#       알림톡 키 없을 때만 이메일 DEV fallback
-# 중복 방지: (action=alarm.contract_dday_dN, target_type=contract, target_id=contract.id) 일 단위
-#
-# ※ 실발송 전 사전 작업 필요:
-#   1. 카카오톡 채널 개설
-#   2. 발신프로필(Sender Profile) 등록
-#   3. 알림톡 템플릿 사전심사 (KAKAO_CONTRACT_TEMPLATE_CODE 교체)
-#   (user.phone 필드는 구현됨 — 미입력 시 dev 모드에서 email을 수신자 식별자로 기록)
 
-def job_contract_dday() -> None:
-    today = date.today()
+def job_reminders() -> None:
+    from app.services.reminders import run_due_reminders  # noqa: PLC0415
+
     db = SessionLocal()
     try:
-        contracts = (
-            db.query(Contract)
-            .filter(Contract.is_active == True)  # noqa: E712
-            .all()
-        )
-
-        for c in contracts:
-            delta = (c.end_date - today).days
-            if delta not in CONTRACT_DDAY_TRIGGERS:
-                continue
-
-            # '이대로 둘게요'(keep) 결정 시 재알림 억제 (재약정으로 만기일이 바뀌면 라우터가 초기화)
-            if getattr(c, "decision", None) == "keep":
-                continue
-
-            user = (
-                db.query(User)
-                .filter(User.id == c.user_id, User.is_active == True)  # noqa: E712
-                .first()
-            )
-            if not user:
-                continue
-
-            # 사용자별 알림 시점 필터: 이 delta를 끄면 건너뜀 (설정 없으면 기본값)
-            if delta not in _user_alarm_days(db, user.id):
-                continue
-
-            action = f"alarm.contract_dday_d{delta}"
-            if _already_notified(db, action, c.id, target_type="contract"):
-                logger.info(
-                    "[SCHEDULER] 중복 건너뜀 contract_id=%s delta=%s",
-                    c.id, delta,
-                )
-                continue
-
-            end_date_fmt = c.end_date.strftime("%Y년 %m월 %d일")
-            variables = {
-                "username": user.username,
-                "category": c.category,
-                "provider": c.provider,
-                "end_date": end_date_fmt,
-                "dday": _dday_label(delta),
-                # 카테고리별 정보성 본문 (링크/금액 없음)
-                "message": _contract_dday_message(c.category, delta),
-                "link": f"{settings.SERVICE_URL}/dashboard",
-            }
-
-            # 1순위: 카카오 알림톡 (정보성 — 친구톡 아님)
-            # 실발송 시 recipient_phone은 user.phone 필드(미구현)로 교체 필요
-            recipient_phone = getattr(user, "phone", None) or user.email or f"user#{user.id}"
-            _run_async(
-                send_kakao_alimtalk(
-                    recipient_phone,
-                    settings.KAKAO_CONTRACT_TEMPLATE_CODE,
-                    variables,
-                )
-            )
-
-            # 2순위: 이메일 — DEV FALLBACK ONLY (알림톡 키 없을 때만).
-            # 사용자 노출 알림 채널은 카카오 알림톡 단일. 이메일은 채널 아님.
-            # 전화번호 단독 가입자는 email 이 None 이므로 이메일 fallback 건너뜀.
-            if not settings.KAKAO_ALIMTALK_KEY and user.email:
-                if delta < 0:
-                    subject = f"[만기톡] {c.category} 약정 만료 후 {abs(delta)}일 — 갈아타기 좋은 때"
-                elif delta == 0:
-                    subject = f"[만기톡] {c.category} 약정이 오늘 만료돼요"
-                else:
-                    subject = f"[만기톡] {c.category} 약정 만료 D-{delta}일 안내"
-                body_html = _build_contract_email(user.username, c, delta)
-                _run_async(send_email(user.email, subject, body_html))
-
-            _record_log(
-                db,
-                action,
-                target_id=c.id,
-                detail={
-                    "user_id": user.id,
-                    "delta": delta,
-                    "category": c.category,
-                    "provider": c.provider,
-                    "end_date": str(c.end_date),
-                    "accuracy": c.accuracy,
-                },
-                target_type="contract",
-                performed_by=user.id,
-            )
-            logger.info(
-                "[SCHEDULER] 약정 알림 발송 user_id=%s contract_id=%s category=%s delta=%s",
-                user.id, c.id, c.category, delta,
-            )
-
+        sent = run_due_reminders(db)
+        if sent:
+            logger.info("[SCHEDULER] 항목별 알림 %s건 발송", sent)
     except Exception as exc:
-        logger.exception("[SCHEDULER] job_contract_dday 오류: %s", exc)
+        logger.exception("[SCHEDULER] job_reminders 오류: %s", exc)
     finally:
         db.close()
 
@@ -521,13 +352,15 @@ def job_switch_followup() -> None:
 # ──────────────────────────────────────────────────────────────
 
 def start_scheduler() -> None:
-    _scheduler.add_job(job_contract_dday,   "cron", hour=9, minute=0,  id="contract_dday")
+    # 알림 시각이 30분 단위라 그때만 돈다. 켜질 때 한 번 더 돌아 꺼져 있던 동안의 알림을 챙긴다.
+    _scheduler.add_job(job_reminders, "cron", minute="0,30", id="reminders", max_instances=1, coalesce=True)
+    _scheduler.add_job(job_reminders, id="reminders_startup")
     _scheduler.add_job(job_switch_followup, "cron", hour=9, minute=30, id="switch_followup")
     # FROZEN: card_performance and monthly_report jobs suspended (code preserved)
     # _scheduler.add_job(job_card_performance, "cron", day=25, hour=9, minute=0, id="card_performance")
     # _scheduler.add_job(job_monthly_report,   "cron", day=1,  hour=8, minute=0, id="monthly_report")
     _scheduler.start()
-    logger.info("[SCHEDULER] 알림 스케줄러 시작됨 (작업 2개: contract_dday, switch_followup)")
+    logger.info("[SCHEDULER] 알림 스케줄러 시작됨 (reminders, switch_followup)")
 
 
 def stop_scheduler() -> None:

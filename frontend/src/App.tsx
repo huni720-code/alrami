@@ -1,94 +1,71 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
-import { useAuth } from './context/AuthContext'
-import Login from './pages/Login'
-import Register from './pages/Register'
-import ForgotPassword from './pages/ForgotPassword'
-import OAuthCallback from './pages/OAuthCallback'
-import MyCards from './pages/MyCards'
-import Dashboard from './pages/Dashboard'
-import ExpenseInput from './pages/ExpenseInput'
+import { lazy, Suspense } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
-import AdminLayout from './components/AdminLayout'
-import Onboarding from './pages/Onboarding'
-import ProfileEdit from './pages/ProfileEdit'
-import Terms from './pages/Terms'
+import { Loading } from './components/ui'
+import { useAuth } from './context/AuthContext'
+import AddItem from './pages/AddItem'
+import CalendarPage from './pages/CalendarPage'
+import EditItem from './pages/EditItem'
+import ForgotPassword from './pages/ForgotPassword'
+import ItemPage from './pages/ItemPage'
+import ListPage from './pages/ListPage'
+import Login from './pages/Login'
+import OAuthCallback from './pages/OAuthCallback'
 import Privacy from './pages/Privacy'
-import ExpenseImport from './pages/ExpenseImport'
-import ContractOnboarding from './pages/contracts/ContractOnboarding'
-import ContractGrid from './pages/contracts/ContractGrid'
-import Hook from './pages/Hook'
-import Coach from './pages/Coach'
-import Recommend from './pages/Recommend'
-import Overview from './pages/admin/Overview'
-import Users from './pages/admin/Users'
-import Engine from './pages/admin/Engine'
-import Data from './pages/admin/Data'
-import Notifications from './pages/admin/Notifications'
-import Logs from './pages/admin/Logs'
+import Register from './pages/Register'
+import SettingsPage from './pages/SettingsPage'
+import Start from './pages/Start'
+import Terms from './pages/Terms'
 
-// 로그인 여부에 따라 첫 화면 분기
-function RootRedirect() {
-  const { user, loading } = useAuth()
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="w-8 h-8 rounded-full border-4 border-gray-100 border-t-[#10b981] animate-spin" />
-    </div>
-  )
-  return <Navigate to={user ? '/dashboard' : '/hook'} replace />
+// 관리자 화면은 사용자 휴대폰에 내려보내지 않는다.
+const AdminLayout = lazy(() => import('./components/AdminLayout'))
+const Overview = lazy(() => import('./pages/admin/Overview'))
+const Users = lazy(() => import('./pages/admin/Users'))
+const Engine = lazy(() => import('./pages/admin/Engine'))
+const Data = lazy(() => import('./pages/admin/Data'))
+const Notifications = lazy(() => import('./pages/admin/Notifications'))
+const Logs = lazy(() => import('./pages/admin/Logs'))
+
+function Home() {
+  const { token, loading } = useAuth()
+  if (loading) return <Loading />
+  return <Navigate to={token ? '/calendar' : '/start'} replace />
 }
+
+const own = (page: React.ReactNode) => <ProtectedRoute>{page}</ProtectedRoute>
 
 export default function App() {
   return (
-    <Routes>
-      {/* 공개 라우트 */}
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/forgot" element={<ForgotPassword />} />
-      <Route path="/oauth/callback" element={<OAuthCallback />} />
+    <Suspense fallback={<Loading />}>
+      <Routes>
+        <Route path="/start" element={<Start />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot" element={<ForgotPassword />} />
+        <Route path="/oauth/callback" element={<OAuthCallback />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/privacy" element={<Privacy />} />
 
-      {/* 훅 화면 (비로그인 가능) */}
-      <Route path="/hook" element={<Hook />} />
+        <Route path="/calendar" element={own(<CalendarPage />)} />
+        <Route path="/list" element={own(<ListPage />)} />
+        <Route path="/add" element={own(<AddItem />)} />
+        <Route path="/items/:id" element={own(<ItemPage />)} />
+        <Route path="/items/:id/edit" element={own(<EditItem />)} />
+        <Route path="/settings" element={own(<SettingsPage />)} />
 
-      {/* 약관·개인정보 (공개) */}
-      <Route path="/terms" element={<Terms />} />
-      <Route path="/privacy" element={<Privacy />} />
+        <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>
+          <Route index element={<Navigate to="overview" replace />} />
+          <Route path="overview" element={<Overview />} />
+          <Route path="users" element={<Users />} />
+          <Route path="engine" element={<Engine />} />
+          <Route path="data" element={<Data />} />
+          <Route path="notifications" element={<Notifications />} />
+          <Route path="logs" element={<Logs />} />
+        </Route>
 
-      {/* 온보딩 — 통신비 1개 질문 → 약정 그리드 */}
-      <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
-
-      {/* 일반 사용자 라우트 */}
-      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/expenses" element={<ProtectedRoute><ExpenseInput /></ProtectedRoute>} />
-      {/* /sms (카드 문자 파싱 — 동결 영역) 라우트 제거. SmsSettings.tsx 파일은 보존. */}
-      <Route path="/expense-import" element={<ProtectedRoute><ExpenseImport /></ProtectedRoute>} />
-      <Route path="/coach" element={<ProtectedRoute><Coach /></ProtectedRoute>} />
-      <Route path="/my-cards" element={<ProtectedRoute><MyCards /></ProtectedRoute>} />
-      <Route path="/recommend" element={<ProtectedRoute><Recommend /></ProtectedRoute>} />
-      <Route path="/settings" element={<ProtectedRoute><ProfileEdit /></ProtectedRoute>} />
-      <Route path="/contracts/onboarding" element={<ProtectedRoute><ContractOnboarding /></ProtectedRoute>} />
-      <Route path="/contracts/grid" element={<ProtectedRoute><ContractGrid /></ProtectedRoute>} />
-
-      {/* 관리자 콘솔 (중첩 라우트) */}
-      <Route
-        path="/admin"
-        element={
-          <ProtectedRoute adminOnly>
-            <AdminLayout />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<Navigate to="overview" replace />} />
-        <Route path="overview" element={<Overview />} />
-        <Route path="users" element={<Users />} />
-        <Route path="engine" element={<Engine />} />
-        <Route path="data" element={<Data />} />
-        <Route path="notifications" element={<Notifications />} />
-        <Route path="logs" element={<Logs />} />
-      </Route>
-
-      {/* 기본 리다이렉트: 로그인 여부에 따라 분기 */}
-      <Route path="/" element={<RootRedirect />} />
-      <Route path="*" element={<RootRedirect />} />
-    </Routes>
+        {/* 예전 알림에 담긴 주소(/dashboard 등)로 들어와도 달력이 열린다 */}
+        <Route path="*" element={<Home />} />
+      </Routes>
+    </Suspense>
   )
 }

@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 import app.models  # noqa: F401 - 모델 등록
-from app.routers import auth_router, users_router, alarms_router, expenses_router, admin_router, recommendations_router, my_cards_router, dashboard_router, import_router, contracts_router, switch_logs_router, benchmarks_router
+from app.routers import auth_router, users_router, alarms_router, expenses_router, admin_router, recommendations_router, my_cards_router, dashboard_router, import_router, contracts_router, switch_logs_router, benchmarks_router, calendar_router, push_router, offers_router, internal_router
 from app.services.alarm_scheduler import start_scheduler, stop_scheduler
 from app.core.config import settings
 
@@ -33,6 +33,10 @@ app.include_router(import_router, prefix="/api")
 app.include_router(contracts_router, prefix="/api")
 app.include_router(switch_logs_router, prefix="/api")
 app.include_router(benchmarks_router, prefix="/api")
+app.include_router(calendar_router, prefix="/api")
+app.include_router(push_router, prefix="/api")
+app.include_router(offers_router, prefix="/api")
+app.include_router(internal_router, prefix="/api")
 
 
 @app.on_event("startup")
