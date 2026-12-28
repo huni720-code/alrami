@@ -51,7 +51,7 @@ export default function ForgotPassword() {
           </>
         )}
         <ErrorNote>{error}</ErrorNote>
-        <button type="submit" className="btn btn-ink" disabled={busy}>{sent ? '비밀번호 바꾸기' : '인증번호 받기'}</button>
+        <button type="submit" className="btn btn-main" disabled={busy}>{sent ? '비밀번호 바꾸기' : '인증번호 받기'}</button>
       </form>
     </AuthPage>
   )

@@ -37,7 +37,7 @@ export default function SaveDraft() {
   return (
     <div className="mx-auto max-w-md space-y-4 px-5 pt-16">
       <ErrorNote>{error}</ErrorNote>
-      <button type="button" className="btn btn-ink" onClick={save}>다시 저장하기</button>
+      <button type="button" className="btn btn-main" onClick={save}>다시 저장하기</button>
     </div>
   )
 }

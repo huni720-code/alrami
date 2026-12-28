@@ -372,3 +372,10 @@ def test_admin_stats_for_admin_only(me, db):
     assert stats.status_code == 200
     assert stats.json()["contracts_active"] == 1
     assert {"push_devices", "reminders_sent_30d"} <= stats.json().keys()
+
+
+def test_calendar_marks_how_close_the_end_is(me):
+    today = today_kst()
+    make(me, kind="contract", category="약정", name="가까운 약정", end_date=str(today), pay_day=None)
+    events = me.get("/api/calendar", params={"year": today.year, "month": today.month}).json()["events"]
+    assert [(e["name"], e["status"]) for e in events if e["type"] == "end"] == [("가까운 약정", "임박")]

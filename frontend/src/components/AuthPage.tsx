@@ -7,7 +7,7 @@ export function AuthPage({ title, back = '/', children }: { title: string; back?
   return (
     <div className="mx-auto max-w-md pb-12">
       <BackBar fallback={back} />
-      <main className="px-5 pt-4">
+      <main className="px-5 pt-7">
         <h1 className="mb-7 text-[1.75rem] leading-tight font-bold">{title}</h1>
         {children}
       </main>

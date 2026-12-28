@@ -14,8 +14,8 @@
   src: url('@sun-typeface/suit/fonts/static/woff2/SUIT-Bold.woff2') format('woff2');
 }
 
-/* 벽걸이 달력: 흰 종이, 검은 큰 숫자, 빨간 일요일, 파란 토요일. 빨강은 달력에 이미 있는 색이라
-   '끝나는 날'에도 같은 빨강을 쓴다. 그 밖의 강조색은 만들지 않는다. */
+/* 달력의 파랑·빨강에 메모지 노랑을 더했다. 색마다 뜻이 하나씩 있다.
+   파랑: 화면 틀, 누르는 것, 결제 / 노랑: 적기와 알림 / 빨강·주황·초록: 끝나는 날이 가깝다·다가온다·멀다 */
 @theme {
   --font-sans: 'SUIT', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
   --font-num: 'Archivo Variable', 'SUIT', sans-serif;
@@ -24,9 +24,15 @@
   --color-line: #dcdedf;
   --color-field: #f2f3f4;
   --color-red: #cf2a22;
-  --color-redwash: #fcecea;
-  --color-blue: #1d57b0;
-  --color-bluewash: #e8eff9;
+  --color-redwash: #fdeae8;
+  --color-amber: #a65300;
+  --color-amberwash: #ffeed6;
+  --color-green: #17713f;
+  --color-greenwash: #def4e6;
+  --color-yellow: #ffd23f;
+  --color-yellowwash: #fff6d4;
+  --color-blue: #2250c8;
+  --color-bluewash: #e6edfd;
 }
 
 * { -webkit-tap-highlight-color: transparent; }
@@ -35,7 +41,7 @@ html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
   color-scheme: light;
-  accent-color: var(--color-ink);
+  accent-color: var(--color-blue);
 }
 /* 설정 > 글자 크게. 모든 크기가 rem이라 화면 전체가 함께 커진다. */
 html[data-text='large'] { font-size: 19px; }
@@ -47,9 +53,9 @@ body {
   line-height: 1.5;
   word-break: keep-all;
   overflow-wrap: anywhere;
-  caret-color: var(--color-red);
+  caret-color: var(--color-blue);
 }
-::selection { background: var(--color-ink); color: #fff; }
+::selection { background: var(--color-blue); color: #fff; }
 :focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
 
 input, textarea, select, button { font: inherit; color: inherit; }
@@ -63,6 +69,18 @@ input[type='number'] { appearance: textfield; }
   font-stretch: 88%;
 }
 
+/* 화면 위쪽 색 띠. 넓은 화면에서도 양 끝까지 이어진다. */
+.band {
+  --band: var(--color-blue);
+  background: var(--band); color: #fff;
+  box-shadow: 0 0 0 100vmax var(--band); clip-path: inset(0 -100vmax);
+}
+.band-red { --band: var(--color-red); }
+.band-amber { --band: var(--color-amber); }
+.band-green { --band: var(--color-green); }
+.band :focus-visible, .band .field:focus { outline: 3px solid var(--color-yellow); outline-offset: 0; }
+.band .field { border-color: transparent; color: var(--color-ink); }
+
 /* ── 버튼 ── */
 .btn {
   display: flex; align-items: center; justify-content: center; gap: 0.5rem;
@@ -71,8 +89,10 @@ input[type='number'] { appearance: textfield; }
   font-weight: 700; font-size: 1.0625rem; text-align: center;
   transition: background-color 0.15s;
 }
-.btn-ink { background: var(--color-ink); color: #fff; }
-.btn-ink:hover { background: #333638; }
+.btn-main { background: var(--color-blue); color: #fff; }
+.btn-main:hover { background: #1a40a6; }
+.btn-yellow { background: var(--color-yellow); color: var(--color-ink); }
+.btn-yellow:hover { background: #ffdd6e; }
 .btn-line { border-color: #a9adb0; background: #fff; }
 .btn-line:hover { background: var(--color-field); }
 .btn-red { background: var(--color-red); color: #fff; }
@@ -85,7 +105,7 @@ input[type='number'] { appearance: textfield; }
   font-size: 1.0625rem;
 }
 .field::placeholder { color: #6f7376; }
-.field:focus { outline: 2px solid var(--color-ink); outline-offset: -1px; }
+.field:focus { outline: 2px solid var(--color-blue); outline-offset: -1px; }
 select.field {
   appearance: none; padding-right: 2rem;
   background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23161718' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 0.75rem center;
@@ -98,7 +118,7 @@ input[type='date'].field, input[type='month'].field { appearance: none; text-ali
   border: 1px solid #a9adb0; border-radius: 0.5rem; background: #fff; font-size: 1rem;
 }
 .pick:hover { background: var(--color-field); }
-.pick[aria-pressed='true'] { background: var(--color-ink); border-color: var(--color-ink); color: #fff; font-weight: 700; }
+.pick[aria-pressed='true'] { background: var(--color-blue); border-color: var(--color-blue); color: #fff; font-weight: 700; }
 
 @media (prefers-reduced-motion: no-preference) {
   /* 달을 넘길 때 달력 낱장이 넘어가는 한 번의 움직임 */

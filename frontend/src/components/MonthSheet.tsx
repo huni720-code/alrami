@@ -1,15 +1,9 @@
 import type { CalendarEvent } from '../lib/api'
 import { weekdayIndex } from '../lib/format'
+import { TONE, eventTone } from '../lib/tone'
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토']
 const pad = (n: number) => String(n).padStart(2, '0')
-
-// 끝나는 날은 빨강으로 꽉 채우고, 할인 끝은 빨간 테두리, 결제는 옅은 파랑.
-const MARK: Record<CalendarEvent['type'], string> = {
-  end: 'bg-red text-white font-bold',
-  promo: 'bg-white text-red ring-1 ring-inset ring-red font-bold',
-  pay: 'bg-bluewash text-ink',
-}
 
 export default function MonthSheet({ year, month, today, events, holidays, selected, onSelect }: {
   year: number
@@ -30,7 +24,7 @@ export default function MonthSheet({ year, month, today, events, holidays, selec
 
   return (
     <div>
-      <div className="grid grid-cols-7 border-y-2 border-ink text-center text-sm font-bold" aria-hidden>
+      <div className="grid grid-cols-7 border-b-2 border-ink text-center text-sm font-bold" aria-hidden>
         {WEEK.map((w, i) => (
           <div key={w} className={`py-1.5 ${i === 0 ? 'text-red' : i === 6 ? 'text-blue' : ''}`}>{w}</div>
         ))}
@@ -50,13 +44,13 @@ export default function MonthSheet({ year, month, today, events, holidays, selec
           const inner = (
             <>
               <span className={`num flex h-7 min-w-7 items-center justify-center text-xl leading-none font-bold ${
-                isToday ? 'rounded-full bg-ink px-1 text-white' : tone}`}>
+                isToday ? 'rounded-full bg-blue px-1 text-white' : tone}`}>
                 {i + 1}
               </span>
               <span className="mt-1 flex w-full flex-col gap-0.5">
                 {list.slice(0, list.length > 2 ? 1 : 2).map((e) => (
                   <span key={`${e.type}${e.item_id}`}
-                    className={`block overflow-hidden rounded-sm px-0.5 text-[0.6875rem] leading-[1.125rem] whitespace-nowrap ${MARK[e.type]}`}>
+                    className={`block overflow-hidden rounded-sm px-0.5 text-[0.6875rem] leading-[1.125rem] whitespace-nowrap ${e.type === 'promo' ? 'bg-white font-bold text-red ring-1 ring-inset ring-red' : TONE[eventTone(e)].mark}`}>
                     {e.name}
                   </span>
                 ))}
@@ -65,7 +59,7 @@ export default function MonthSheet({ year, month, today, events, holidays, selec
             </>
           )
           const cell = `flex min-h-[4.75rem] min-w-0 flex-col items-center border-b border-line px-px pt-1.5 pb-1 ${
-            isSelected ? 'bg-field' : ''}`
+            isSelected ? 'bg-yellowwash' : ''}`
           return onSelect ? (
             <button key={date} type="button" aria-label={label} aria-pressed={isSelected} onClick={() => onSelect(date)} className={cell}>
               {inner}

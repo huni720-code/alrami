@@ -15,13 +15,13 @@ export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   )
 }
 
-export function BackBar({ title, fallback = '/' }: { title?: string; fallback?: string }) {
+export function BackBar({ title, fallback = '/', tone = '' }: { title?: string; fallback?: string; tone?: string }) {
   const navigate = useNavigate()
   const { key } = useLocation()
   // 알림을 눌러 바로 들어온 경우엔 뒤로 갈 곳이 없다.
   const goBack = () => (key === 'default' ? navigate(fallback, { replace: true }) : navigate(-1))
   return (
-    <div className="flex min-h-14 items-center gap-1 px-2">
+    <div className={`band ${tone} flex min-h-14 items-center gap-1 px-2`}>
       <button type="button" onClick={goBack} aria-label="뒤로" className="flex size-11 items-center justify-center">
         <ChevronLeft size={26} />
       </button>
@@ -40,14 +40,16 @@ export function Field({ label, hint, htmlFor, children }: { label: string; hint?
   )
 }
 
-export function Picks<T extends string | number>({ label, options, value, onChange }: {
+/** thirds면 한 줄에 셋씩 같은 너비로 맞춘다. */
+export function Picks<T extends string | number>({ label, options, value, onChange, thirds = false }: {
   label: string
   options: { value: T; label: string }[]
   value: T | null
   onChange: (v: T) => void
+  thirds?: boolean
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={label} className={thirds ? 'grid grid-cols-3 gap-2' : 'flex flex-wrap gap-2'}>
       {options.map((o) => (
         <button key={o.value} type="button" className="pick" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
           {o.label}
@@ -64,7 +66,7 @@ export function Switch({ on, onChange, label, disabled }: { on: boolean; onChang
       onClick={() => onChange(!on)}
       className="flex h-11 w-14 shrink-0 items-center justify-center disabled:opacity-50"
     >
-      <span className={`flex h-7 w-12 items-center rounded-full p-0.5 transition-colors ${on ? 'bg-ink' : 'bg-[#8d9194]'}`}>
+      <span className={`flex h-7 w-12 items-center rounded-full p-0.5 transition-colors ${on ? 'bg-blue' : 'bg-[#8d9194]'}`}>
         <span className={`size-6 rounded-full bg-white transition-transform ${on ? 'translate-x-5' : ''}`} />
       </span>
     </button>

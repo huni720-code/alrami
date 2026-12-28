@@ -11,13 +11,13 @@ export default function Layout({ children, wide = false }: { children: React.Rea
   return (
     <>
       <main className={`mx-auto pb-28 ${wide ? 'max-w-lg lg:max-w-5xl' : 'max-w-lg'}`}>{children}</main>
-      <nav aria-label="메뉴" className="fixed inset-x-0 bottom-0 z-20 border-t border-ink bg-white pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label="메뉴" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-lg">
           {TABS.map(({ to, label, Icon }) => (
             <NavLink
               key={to} to={to} end
               className={({ isActive }) =>
-                `flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-sm ${isActive ? 'font-bold text-ink' : 'text-ink2'}`}
+                `flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-sm ${isActive ? 'font-bold text-blue' : 'text-ink2'}`}
             >
               {({ isActive }) => (
                 <>

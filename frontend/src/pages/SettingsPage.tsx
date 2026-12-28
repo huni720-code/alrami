@@ -109,7 +109,7 @@ function FeedRow() {
       {token && (
         <div className="mt-2 space-y-3 rounded-lg bg-field p-4">
           <p>아이폰은 아래 버튼을 누르고 ‘구독’을 고르세요. 추가할 때 ‘알림 제거’를 꺼야 정한 시각에 알림도 와요.</p>
-          <a href={url.replace(/^https?:/, 'webcal:')} className="btn btn-ink">아이폰 달력에 더하기</a>
+          <a href={url.replace(/^https?:/, 'webcal:')} className="btn btn-main">아이폰 달력에 더하기</a>
           <p>안드로이드는 PC에서 구글 캘린더를 열고 ‘다른 캘린더 추가 → URL로 추가’에 아래 주소를 붙여 넣으세요. 구글 캘린더에는 날짜만 나오고 알림은 오지 않아요.</p>
           <p className="text-sm break-all select-all">{url}</p>
           <button type="button" className="btn btn-line" onClick={copy}>주소 복사</button>
@@ -164,7 +164,7 @@ function EditableRow({ label, value, type = 'text', onSave }: { label: string; v
       <ErrorNote>{error}</ErrorNote>
       <div className="flex gap-2">
         <button type="button" className="btn btn-line" onClick={() => { setDraft(null); setError('') }}>취소</button>
-        <button type="submit" className="btn btn-ink">저장</button>
+        <button type="submit" className="btn btn-main">저장</button>
       </div>
     </form>
   )
@@ -201,7 +201,7 @@ function PasswordRow() {
       <ErrorNote>{error}</ErrorNote>
       <div className="flex gap-2">
         <button type="button" className="btn btn-line" onClick={() => { setOpen(false); setError('') }}>취소</button>
-        <button type="submit" className="btn btn-ink">저장</button>
+        <button type="submit" className="btn btn-main">저장</button>
       </div>
     </form>
   )
@@ -236,7 +236,7 @@ export default function SettingsPage() {
 
   return (
     <Layout>
-      <h1 className="px-5 pt-7 text-2xl font-bold">설정</h1>
+      <h1 className="band px-5 pt-7 pb-5 text-2xl font-bold">설정</h1>
       <Section title="알림 받는 곳"><PushRow /><FeedRow /></Section>
       <Section title="보기"><TextSizeRow /></Section>
       <Section title="내 계정">

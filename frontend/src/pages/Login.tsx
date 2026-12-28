@@ -47,7 +47,7 @@ export default function Login() {
         </Field>
         <Field label="비밀번호" htmlFor="li-pw"><PasswordInput id="li-pw" value={password} onChange={setPassword} /></Field>
         <ErrorNote>{error}</ErrorNote>
-        <button type="submit" className="btn btn-ink" disabled={busy}>{busy ? '여는 중' : '로그인'}</button>
+        <button type="submit" className="btn btn-main" disabled={busy}>{busy ? '여는 중' : '로그인'}</button>
       </form>
       {KAKAO_CLIENT_ID && (
         <button type="button" className="btn mt-3 bg-[#fee500] text-[#191600]" onClick={kakao}>카카오로 로그인</button>

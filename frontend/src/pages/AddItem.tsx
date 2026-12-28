@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChevronLeft } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import ItemForm from '../components/ItemForm'
 import SignUpForm from '../components/SignUpForm'
@@ -37,7 +38,7 @@ export default function AddItem() {
         <BackBar title="적기" />
         <ItemForm
           defaults={{
-            name: params.get('name')?.slice(0, 30), owner: params.get('owner')?.slice(0, 20),
+            name: params.get('name')?.slice(0, 30),
             date: rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : undefined,
           }}
           submitLabel="저장"
@@ -45,14 +46,20 @@ export default function AddItem() {
         />
       </div>
       {pending && (
-        <main className="px-5 pt-3 pb-12">
-          <button type="button" className="mb-4 min-h-11 underline underline-offset-4" onClick={() => { clearDraft(); setPending(null) }}>적던 내용 고치기</button>
+        <>
+        <div className="band flex min-h-14 items-center px-2">
+          <button type="button" className="flex min-h-11 items-center gap-1 px-1 text-lg font-bold" onClick={() => { clearDraft(); setPending(null) }}>
+            <ChevronLeft size={26} aria-hidden />적던 내용 고치기
+          </button>
+        </div>
+        <main className="px-5 pt-7 pb-12">
           <h1 className="text-[1.75rem] leading-tight font-bold">거의 다 됐어요</h1>
           <p className="mt-2 mb-7 text-[1.0625rem]">
             <b>{pending.name}</b> 알림을 보내려면 가입이 필요해요. 적은 내용은 그대로 저장돼요.
           </p>
           <SignUpForm submitLabel="가입하고 저장" onDone={() => navigate('/save', { replace: true })} />
         </main>
+        </>
       )}
     </div>
   )

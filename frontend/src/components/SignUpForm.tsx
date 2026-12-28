@@ -38,7 +38,7 @@ export default function SignUpForm({ submitLabel, onDone }: { submitLabel: strin
         </Field>
         <Field label="비밀번호" htmlFor="rg-pw" hint="8자 이상"><PasswordInput id="rg-pw" isNew value={password} onChange={setPassword} /></Field>
         <ErrorNote>{error}</ErrorNote>
-        <button type="submit" className="btn btn-ink" disabled={busy}>{busy ? '저장하는 중' : submitLabel}</button>
+        <button type="submit" className="btn btn-main" disabled={busy}>{busy ? '저장하는 중' : submitLabel}</button>
       </form>
       <p className="mt-4">
         <Link to="/login" className="inline-flex min-h-11 items-center underline underline-offset-4">이미 가입했어요</Link>

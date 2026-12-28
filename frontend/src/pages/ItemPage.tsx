@@ -7,9 +7,10 @@ import { BackBar, ErrorNote, Field, LoadFailed, Loading, Picks, Switch } from '.
 import { errorText, itemApi, offerApi } from '../lib/api'
 import type { Item, Offer } from '../lib/api'
 import { fullDate, reminderLabel, won } from '../lib/format'
+import { TONE, statusTone } from '../lib/tone'
 import { useItem } from '../lib/useItem'
 
-const TERMS = [12, 24, 36].map((m) => ({ value: m, label: `${m / 12}년` }))
+const TERMS = [12, 24, 36, 48, 60].map((m) => ({ value: m, label: `${m / 12}년` }))
 
 function headline(item: Item) {
   if (item.dday === null) {
@@ -22,7 +23,6 @@ function headline(item: Item) {
 
 function Facts({ item }: { item: Item }) {
   const rows: [string, string][] = []
-  if (item.owner_label) rows.push(['누구 것', item.owner_label])
   if (item.end_date) rows.push([item.kind === 'etc' ? '날짜' : '끝나는 날', fullDate(item.end_date) + (item.accuracy === 'estimated' ? '쯤 (추정)' : '')])
   if (item.provider) rows.push(['회사', item.provider])
   if (item.current_fee !== null) {
@@ -31,9 +31,6 @@ function Facts({ item }: { item: Item }) {
     rows.push(['금액', `${cycle.trim()} ${won(item.current_fee)}`])
   } else if (item.pay_day) {
     rows.push(['결제일', item.pay_cycle === 'yearly' ? `매년 ${item.pay_month}월 ${item.pay_day}일` : `매달 ${item.pay_day}일`])
-  }
-  if (item.promo_end_date) {
-    rows.push(['할인', `${fullDate(item.promo_end_date)}까지${item.fee_after_promo !== null ? `, 그 뒤로 ${won(item.fee_after_promo)}` : ''}`])
   }
   if (item.memo) rows.push(['메모', item.memo])
   return (
@@ -48,11 +45,9 @@ function Facts({ item }: { item: Item }) {
   )
 }
 
-function RenewForm({ item, onDone, onCancel }: { item: Item; onDone: (i: Item, saving: number | null) => void; onCancel: () => void }) {
-  const [provider, setProvider] = useState(item.provider)
+function RenewForm({ item, onDone, onCancel }: { item: Item; onDone: (i: Item) => void; onCancel: () => void }) {
   const [start, setStart] = useState('')
   const [term, setTerm] = useState<number | null>(null)
-  const [fee, setFee] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const save = async () => {
@@ -60,10 +55,7 @@ function RenewForm({ item, onDone, onCancel }: { item: Item; onDone: (i: Item, s
     setBusy(true)
     setError('')
     try {
-      const { data } = await itemApi.renew(item.id, {
-        provider: provider.trim(), start_date: start, term_months: term, ...(fee ? { monthly_fee: Number(fee) } : {}),
-      })
-      onDone(data.contract, data.saving_annual)
+      onDone((await itemApi.renew(item.id, { start_date: start, term_months: term })).data.contract)
     } catch (e) {
       setError(errorText(e, '저장하지 못했어요. 다시 눌러 주세요.'))
       setBusy(false)
@@ -73,14 +65,10 @@ function RenewForm({ item, onDone, onCancel }: { item: Item; onDone: (i: Item, s
     <div className="space-y-5 pt-2">
       <Field label="새로 가입한 날" htmlFor="rn-start"><input id="rn-start" type="date" className="field" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
       <div><p className="mb-1.5 font-bold">약정 기간</p><Picks label="약정 기간" options={TERMS} value={term} onChange={setTerm} /></div>
-      <Field label="회사" htmlFor="rn-provider"><input id="rn-provider" className="field" maxLength={20} value={provider} onChange={(e) => setProvider(e.target.value)} /></Field>
-      <Field label={item.pay_cycle === 'yearly' ? '새 금액 (1년)' : '새 금액 (한 달)'} htmlFor="rn-fee" hint="적으면 전보다 얼마를 아끼는지 알려드려요.">
-        <input id="rn-fee" className="field num" inputMode="numeric" value={fee && Number(fee).toLocaleString('ko-KR')} onChange={(e) => setFee(e.target.value.replace(/\D/g, '').slice(0, 8))} />
-      </Field>
       <ErrorNote>{error}</ErrorNote>
       <div className="flex gap-2">
         <button type="button" className="btn btn-line" onClick={onCancel}>취소</button>
-        <button type="button" className="btn btn-ink" disabled={busy} onClick={save}>{busy ? '저장하는 중' : '이어 적기'}</button>
+        <button type="button" className="btn btn-main" disabled={busy} onClick={save}>{busy ? '저장하는 중' : '이어 적기'}</button>
       </div>
     </div>
   )
@@ -118,14 +106,14 @@ function Decide({ item, onChange }: { item: Item; onChange: (i: Item) => void })
     <section>
       <h2 className="mb-3 text-lg font-bold">어떻게 할까요?</h2>
       {renewing ? (
-        <RenewForm item={item} onCancel={() => setRenewing(false)} onDone={(next, saving) => {
+        <RenewForm item={item} onCancel={() => setRenewing(false)} onDone={(next) => {
           setRenewing(false)
           onChange(next)
-          showToast(saving && saving > 0 ? `1년에 ${won(saving)} 아껴요` : '새 약정으로 이어 적었어요')
+          showToast('새 날짜로 이어 적었어요')
         }} />
       ) : (
         <div className="grid gap-2">
-          <button type="button" className="btn btn-ink" onClick={() => setRenewing(true)}>새 날짜로 이어 적기</button>
+          <button type="button" className="btn btn-main" onClick={() => setRenewing(true)}>새 날짜로 이어 적기</button>
           <button type="button" className="btn btn-line" disabled={busy} onClick={() => decide('keep')}>그대로 쓸게요</button>
         </div>
       )}
@@ -183,15 +171,16 @@ export default function ItemPage() {
     }
   }
   const near = item.kind === 'contract' && item.status !== '여유' && item.status !== null
+  const { band } = TONE[statusTone(item.status)]
 
   return (
     <div className="mx-auto max-w-lg pb-12">
-      <BackBar />
-      <header className="px-5 pt-2 pb-6">
+      <BackBar tone={band} />
+      <header className={`band ${band} px-5 pt-1 pb-6`}>
         <h1 className="text-[1.75rem] leading-tight font-bold">{item.display_name}</h1>
-        <p className={`mt-1 text-lg ${near ? 'font-bold text-red' : 'text-ink2'}`}>{headline(item)}</p>
+        <p className="mt-1 text-lg">{headline(item)}</p>
       </header>
-      <div className="space-y-9 px-5">
+      <div className="space-y-9 px-5 pt-6">
         {near && <Decide item={item} onChange={setItem} />}
         <Facts item={item} />
         <section>
@@ -212,11 +201,11 @@ export default function ItemPage() {
         </section>
         <div className="flex gap-2">
           <button type="button" className="btn btn-line" onClick={() => setConfirming(true)}>지우기</button>
-          <Link to={`/items/${id}/edit`} className="btn btn-ink">고치기</Link>
+          <Link to={`/items/${id}/edit`} className="btn btn-main">고치기</Link>
         </div>
         {confirming && (
           <div className="rounded-lg bg-redwash p-4" role="alert">
-            <p className="mb-3"><b>{item.display_name}</b>, 달력에서 지울까요? 되돌릴 수 없어요.</p>
+            <p className="mb-3"><b>{item.display_name}</b>, 지울까요? 되돌릴 수 없어요.</p>
             <div className="flex gap-2">
               <button type="button" className="btn btn-line" onClick={() => setConfirming(false)}>그대로 두기</button>
               <button type="button" className="btn btn-red" disabled={busy} onClick={remove}>지우기</button>

@@ -15,7 +15,7 @@ from app.core.deps import get_current_user
 from app.models.contract import Contract
 from app.models.user import User
 from app.services.ics import build_feed
-from app.services.schedule import Event, add_months, display_name, events_between, fee_on, left_label, owner_labels
+from app.services.schedule import Event, add_months, display_name, events_between, expiry_status, fee_on, left_label, owner_labels
 
 router = APIRouter(prefix="/calendar", tags=["캘린더"])
 
@@ -34,6 +34,7 @@ class CalendarEvent(BaseModel):
     amount: Optional[int]
     days_left: int
     left_label: str
+    status: Optional[str]  # 끝나는 날만. 여유 | 점검 | 임박 | 지남
 
 
 class Holiday(BaseModel):
@@ -78,6 +79,7 @@ def _event_out(e: Event, today: date) -> CalendarEvent:
         owner=e.contract.owner_label,
         category=e.contract.category, amount=e.amount, days_left=(e.date - today).days,
         left_label=left_label(e.date, today),
+        status=expiry_status((e.date - today).days) if e.type == "end" else None,
     )
 
 

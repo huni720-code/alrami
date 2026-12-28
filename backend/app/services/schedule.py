@@ -15,6 +15,17 @@ def add_months(d: date, months: int) -> date:
     return date(year, month, min(d.day, monthrange(year, month)[1]))
 
 
+def expiry_status(dday: int) -> str:
+    """만료 임박도 4단계 라벨. 프론트 임계값 분산 방지 — 판정은 여기서만."""
+    if dday < 0:
+        return "지남"
+    if dday <= 30:
+        return "임박"
+    if dday <= 90:
+        return "점검"
+    return "여유"
+
+
 def left_label(d: date, today: date) -> str:
     """남은 기간을 읽기 쉽게. 두 달이 넘으면 '1년 11개월 남음'처럼 달로 센다."""
     days = (d - today).days

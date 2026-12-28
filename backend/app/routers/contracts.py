@@ -17,7 +17,7 @@ from app.schemas.contract import (
     ReminderIn, RenewResponse,
 )
 from app.services.schedule import (
-    GENERIC_CATEGORY, add_months, category_from_name, display_name, fee_on, left_label, next_payment, owner_labels,
+    GENERIC_CATEGORY, add_months, category_from_name, display_name, expiry_status, fee_on, left_label, next_payment, owner_labels,
 )
 
 router = APIRouter(prefix="/contracts", tags=["약정"])
@@ -25,17 +25,6 @@ router = APIRouter(prefix="/contracts", tags=["약정"])
 
 def _dday(end_date: date) -> int:
     return (end_date - today_kst()).days
-
-
-def _status(dday: int) -> str:
-    """만료 임박도 4단계 라벨. 프론트 임계값 분산 방지 — 판정은 여기서만."""
-    if dday < 0:
-        return "지남"
-    if dday <= 30:
-        return "임박"
-    if dday <= 90:
-        return "점검"
-    return "여유"
 
 
 _PLAIN_FIELDS = (
@@ -57,7 +46,7 @@ def _to_response(c: Contract) -> dict:
         "next_payment_amount": fee_on(c, next_pay) if next_pay else None,
         "dday": dday,
         "left_label": left_label(c.end_date or next_pay, today) if c.end_date or next_pay else None,
-        "status": _status(dday) if dday is not None else None,
+        "status": expiry_status(dday) if dday is not None else None,
     }
 
 

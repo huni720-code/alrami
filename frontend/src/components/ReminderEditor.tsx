@@ -49,7 +49,7 @@ export default function ReminderEditor({ kind, anchors, value, onChange }: {
       {value.length === 0 && <p className="mb-3 text-ink2">알림 없이 적어만 둬요.</p>}
       <ul className="space-y-3">
         {value.map((r, i) => anchors.includes(r.anchor) && (
-          <li key={r.key} className="flex items-start gap-1 rounded-lg bg-field py-3 pr-1 pl-3">
+          <li key={r.key} className="flex items-start gap-1 rounded-lg bg-yellowwash py-3 pr-1 pl-3">
             <div className="grid min-w-0 flex-1 gap-2">
               {anchors.length > 1 && (
                 <select className="field" aria-label={`알림 ${i + 1}, 무엇을 기준으로`} value={r.anchor} onChange={(e) => patch(i, { anchor: e.target.value as Anchor })}>

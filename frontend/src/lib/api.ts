@@ -254,15 +254,6 @@ export interface ItemInput {
   reminders?: Reminder[]
 }
 
-export interface ProviderInfo {
-  provider: string
-  short_number: string | null
-  center_number: string | null
-  app_name: string | null
-  check_path: string | null
-  category_hint: string | null
-}
-
 export const itemApi = {
   list: () => api.get<Item[]>('/contracts'),
   get: (id: number) => api.get<Item>(`/contracts/${id}`),
@@ -271,13 +262,10 @@ export const itemApi = {
   remove: (id: number) => api.delete(`/contracts/${id}`),
   renew: (id: number, data: { provider?: string; monthly_fee?: number; start_date: string; term_months: number }) =>
     api.post<{ contract: Item; saving_annual: number | null }>(`/contracts/${id}/renew`, data),
-  owners: () => api.get<string[]>('/contracts/owners'),
   estimate: (startDate: string, termMonths: number) =>
     api.get<{ end_date: string; dday: number }>('/contracts/estimate', {
       params: { start_date: startDate, term_months: termMonths },
     }),
-  providerInfo: () => api.get<ProviderInfo[]>('/contracts/provider-info'),
-  savings: () => api.get<{ switch_count: number; total_saving_annual: number }>('/switch-logs/summary'),
 }
 
 export interface CalendarEvent {
@@ -291,6 +279,7 @@ export interface CalendarEvent {
   amount: number | null
   days_left: number
   left_label: string
+  status: Item['status']
 }
 
 export interface MonthView {
@@ -310,8 +299,7 @@ export interface MonthView {
 }
 
 export const calendarApi = {
-  month: (year: number, month: number, owner?: string | null) =>
-    api.get<MonthView>('/calendar', { params: { year, month, ...(owner ? { owner } : {}) } }),
+  month: (year: number, month: number) => api.get<MonthView>('/calendar', { params: { year, month } }),
   feed: () => api.get<{ token: string | null }>('/calendar/feed'),
   feedOn: () => api.post<{ token: string }>('/calendar/feed'),
   feedOff: () => api.delete('/calendar/feed'),
