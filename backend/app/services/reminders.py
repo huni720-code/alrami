@@ -39,7 +39,7 @@ def build_message(c: Contract, anchor: str, day: date, today: date) -> tuple[str
             body = md
         else:
             title = f"{name}, {_when(delta)} 끝나요" if delta >= 0 else f"{name}, {_when(delta)} 끝났어요"
-            body = f"약정 종료일 {md}" + (" (추정)" if c.accuracy == "estimated" else "")
+            body = f"끝나는 날 {md}" + (" (추정)" if c.accuracy == "estimated" else "")
     elif anchor == "promo":
         title = f"{name} 할인, {_when(delta)} 끝나요" if delta >= 0 else f"{name} 할인이 끝났어요"
         body = f"{md}까지 할인"

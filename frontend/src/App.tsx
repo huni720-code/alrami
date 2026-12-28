@@ -1,18 +1,19 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
-import { Loading } from './components/ui'
+import { LoadFailed, Loading } from './components/ui'
 import { useAuth } from './context/AuthContext'
 import AddItem from './pages/AddItem'
 import CalendarPage from './pages/CalendarPage'
+import HomePage from './pages/HomePage'
 import EditItem from './pages/EditItem'
 import ForgotPassword from './pages/ForgotPassword'
 import ItemPage from './pages/ItemPage'
-import ListPage from './pages/ListPage'
 import Login from './pages/Login'
 import OAuthCallback from './pages/OAuthCallback'
 import Privacy from './pages/Privacy'
 import Register from './pages/Register'
+import SaveDraft from './pages/SaveDraft'
 import SettingsPage from './pages/SettingsPage'
 import Start from './pages/Start'
 import Terms from './pages/Terms'
@@ -27,9 +28,10 @@ const Notifications = lazy(() => import('./pages/admin/Notifications'))
 const Logs = lazy(() => import('./pages/admin/Logs'))
 
 function Home() {
-  const { token, loading } = useAuth()
+  const { user, loading, offline } = useAuth()
   if (loading) return <Loading />
-  return <Navigate to={token ? '/calendar' : '/start'} replace />
+  if (offline && !user) return <LoadFailed onRetry={() => window.location.reload()} />
+  return user ? <HomePage /> : <Start />
 }
 
 const own = (page: React.ReactNode) => <ProtectedRoute>{page}</ProtectedRoute>
@@ -38,7 +40,7 @@ export default function App() {
   return (
     <Suspense fallback={<Loading />}>
       <Routes>
-        <Route path="/start" element={<Start />} />
+        <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot" element={<ForgotPassword />} />
@@ -47,8 +49,8 @@ export default function App() {
         <Route path="/privacy" element={<Privacy />} />
 
         <Route path="/calendar" element={own(<CalendarPage />)} />
-        <Route path="/list" element={own(<ListPage />)} />
-        <Route path="/add" element={own(<AddItem />)} />
+        <Route path="/add" element={<AddItem />} />
+        <Route path="/save" element={own(<SaveDraft />)} />
         <Route path="/items/:id" element={own(<ItemPage />)} />
         <Route path="/items/:id/edit" element={own(<EditItem />)} />
         <Route path="/settings" element={own(<SettingsPage />)} />
@@ -63,8 +65,8 @@ export default function App() {
           <Route path="logs" element={<Logs />} />
         </Route>
 
-        {/* 예전 알림에 담긴 주소(/dashboard 등)로 들어와도 달력이 열린다 */}
-        <Route path="*" element={<Home />} />
+        {/* 예전 알림에 담긴 주소(/dashboard 등)로 들어와도 첫 화면이 열린다 */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
   )

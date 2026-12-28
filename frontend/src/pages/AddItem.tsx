@@ -1,67 +1,59 @@
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import ItemForm from '../components/ItemForm'
-import Layout from '../components/Layout'
+import SignUpForm from '../components/SignUpForm'
 import { useToast } from '../components/Toast'
-import { BackBar } from '../components/ui'
+import { BackBar, Loading } from '../components/ui'
+import { useAuth } from '../context/AuthContext'
 import { itemApi } from '../lib/api'
-import type { Kind } from '../lib/api'
-import { monthDay } from '../lib/format'
-import { PRESET_GROUPS } from '../lib/presets'
-
-const KINDS: Kind[] = ['contract', 'subscription', 'etc']
+import type { ItemInput } from '../lib/api'
+import { clearDraft, keepDraft } from '../lib/draft'
 
 export default function AddItem() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const { showToast } = useToast()
-  const kind = KINDS.find((k) => k === params.get('kind'))
-  const category = params.get('category')?.slice(0, 20)
-  const owner = params.get('owner')?.slice(0, 20)
+  const { user, loading } = useAuth()
+  const [pending, setPending] = useState<ItemInput | null>(null)
   const rawDate = params.get('date')
-  const date = rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : undefined
+  if (loading) return <Loading />
 
-  if (kind && category) {
-    return (
-      <div className="mx-auto max-w-lg">
-        <BackBar title={`${category === '기한' ? '날짜' : category} 적기`} fallback="/add" />
-        <ItemForm
-          defaults={{ kind, category, name: params.get('name')?.slice(0, 30), date, owner }}
-          submitLabel="달력에 적기"
-          onSubmit={async (data) => {
-            const { data: item } = await itemApi.create(data)
-            showToast('달력에 적었어요')
-            // 방금 적은 날이 보이는 달로 간다.
-            const when = item.kind === 'subscription' ? item.next_payment_date : item.end_date
-            navigate(when ? `/calendar?m=${when.slice(0, 7)}` : '/calendar', { replace: true })
-          }}
-        />
-      </div>
-    )
+  const submit = async (data: ItemInput) => {
+    if (!user) {
+      keepDraft(data)
+      setPending(data)
+      window.scrollTo(0, 0)
+      return
+    }
+    await itemApi.create(data)
+    showToast('저장했어요')
+    navigate('/', { replace: true })
   }
 
   return (
-    <Layout>
-      <div className="px-5 pt-7">
-        <h1 className="text-2xl font-bold">{date ? `${monthDay(date)}에 무엇을 적을까요?` : '무엇을 적어 둘까요?'}</h1>
-        {PRESET_GROUPS.map((g) => (
-          <section key={g.title} className="pt-7">
-            <h2 className="border-b border-ink pb-2 text-lg font-bold">{g.title}<span className="ml-2 text-base font-normal text-ink2">{g.hint}</span></h2>
-            <ul className="grid grid-cols-2">
-              {g.items.map((p) => {
-                const q = new URLSearchParams({ kind: p.kind, category: p.category })
-                if (p.name) q.set('name', p.name)
-                if (date) q.set('date', date)
-                if (owner) q.set('owner', owner)
-                return (
-                  <li key={p.label} className="border-b border-line odd:border-r">
-                    <Link to={`/add?${q}`} className="flex min-h-14 items-center px-3 text-[1.0625rem] hover:bg-field">{p.label}</Link>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        ))}
+    <div className="mx-auto max-w-lg">
+      {/* 가입 화면에서 돌아와도 적던 내용이 남도록 입력 화면은 숨기기만 한다. */}
+      <div hidden={pending !== null}>
+        <BackBar title="적기" />
+        <ItemForm
+          defaults={{
+            name: params.get('name')?.slice(0, 30), owner: params.get('owner')?.slice(0, 20),
+            date: rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : undefined,
+          }}
+          submitLabel="저장"
+          onSubmit={submit}
+        />
       </div>
-    </Layout>
+      {pending && (
+        <main className="px-5 pt-3 pb-12">
+          <button type="button" className="mb-4 min-h-11 underline underline-offset-4" onClick={() => { clearDraft(); setPending(null) }}>적던 내용 고치기</button>
+          <h1 className="text-[1.75rem] leading-tight font-bold">거의 다 됐어요</h1>
+          <p className="mt-2 mb-7 text-[1.0625rem]">
+            <b>{pending.name}</b> 알림을 보내려면 가입이 필요해요. 적은 내용은 그대로 저장돼요.
+          </p>
+          <SignUpForm submitLabel="가입하고 저장" onDone={() => navigate('/save', { replace: true })} />
+        </main>
+      )}
+    </div>
   )
 }

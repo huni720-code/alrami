@@ -20,7 +20,7 @@ api.interceptors.response.use(
     const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/register')
     if (err.response?.status === 401 && !isAuthEndpoint) {
       localStorage.removeItem('access_token')
-      window.location.href = '/start'
+      window.location.href = '/'
     }
     return Promise.reject(err)
   }
@@ -31,7 +31,7 @@ export default api
 // Auth
 export const authApi = {
   // 식별자(아이디) = 전화번호(필수). 이메일은 선택.
-  register: (data: { phone: string; username: string; email?: string; password: string }) =>
+  register: (data: { phone: string; password: string }) =>
     api.post('/auth/register', data),
   // identifier: 전화번호 또는 이메일 둘 다 허용(백엔드가 '@'로 구분).
   login: (data: { identifier: string; password: string }) =>
@@ -40,7 +40,6 @@ export const authApi = {
     api.post<{ message: string }>('/auth/forgot-password', data),
   resetPassword: (data: { phone: string; code: string; new_password: string }) =>
     api.post<{ message: string }>('/auth/reset-password', data),
-  guest: () => api.post<{ access_token: string }>('/auth/guest'),
   me: () => api.get<User>('/users/me'),
 }
 
@@ -186,7 +185,6 @@ export interface SavedBenchmark extends BenchmarkItem {
 }
 
 export const userApi = {
-  claim: (data: { phone: string; password: string }) => api.post<User>('/users/me/claim', data),
   updateMe: (data: { phone?: string; username?: string }) => api.patch<User>('/users/me', data),
   changePassword: (data: { current_password: string; new_password: string }) =>
     api.patch('/users/me/password', data),
@@ -229,6 +227,7 @@ export interface Item {
   fee_after_promo: number | null
   is_active: boolean
   dday: number | null
+  left_label: string | null
   status: '여유' | '점검' | '임박' | '지남' | null
   decision: 'keep' | 'switch' | null
   reminders: Reminder[]
@@ -291,6 +290,7 @@ export interface CalendarEvent {
   category: string
   amount: number | null
   days_left: number
+  left_label: string
 }
 
 export interface MonthView {

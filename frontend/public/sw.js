@@ -8,7 +8,7 @@ self.addEventListener('push', (e) => {
   e.waitUntil(self.registration.showNotification(data.title || '만기톡', {
     body: data.body || '달력에 적어 둔 날이 다가왔어요.',
     icon: '/icon-192.png',
-    data: { path: data.path || '/calendar' },
+    data: { path: data.path || '/' },
   }))
 })
 

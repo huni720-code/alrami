@@ -15,6 +15,34 @@ def add_months(d: date, months: int) -> date:
     return date(year, month, min(d.day, monthrange(year, month)[1]))
 
 
+def left_label(d: date, today: date) -> str:
+    """남은 기간을 읽기 쉽게. 두 달이 넘으면 '1년 11개월 남음'처럼 달로 센다."""
+    days = (d - today).days
+    if days < 0:
+        return f"{-days}일 지남"
+    if days < 2:
+        return ("오늘", "내일")[days]
+    if days <= 60:
+        return f"{days}일 남음"
+    months = (d.year - today.year) * 12 + d.month - today.month
+    if add_months(today, months) > d:
+        months -= 1
+    years, rest = divmod(months, 12)
+    return " ".join(p for p in (f"{years}년" if years else "", f"{rest}개월" if rest else "") if p) + " 남음"
+
+
+# 비교 사이트를 안내할 수 있는 품목만. 이름에 분명히 적혀 있을 때만 알아본다.
+_CATEGORY_WORDS = {"휴대폰": ("휴대폰", "핸드폰", "스마트폰", "아이폰", "갤럭시"), "인터넷": ("인터넷",), "TV": ("TV", "티비")}
+GENERIC_CATEGORY = "약정"
+
+
+def category_from_name(name: str) -> str:
+    for category, words in _CATEGORY_WORDS.items():
+        if any(w in name.upper() for w in words):
+            return category
+    return GENERIC_CATEGORY
+
+
 def display_name(c: Contract) -> str:
     return c.name or " ".join(p for p in (c.provider, c.category) if p)
 

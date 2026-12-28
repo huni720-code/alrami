@@ -18,7 +18,7 @@ export default function EditItem() {
       {state === 'missing' && <p className="px-5 py-10">지웠거나 없는 항목이에요.</p>}
       {item && (
         <ItemForm
-          defaults={{ kind: item.kind, category: item.category, item }}
+          defaults={{ item }}
           submitLabel="저장"
           onSubmit={async (data) => {
             await itemApi.update(id, data)

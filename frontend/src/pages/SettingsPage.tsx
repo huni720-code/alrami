@@ -135,41 +135,6 @@ function TextSizeRow() {
   )
 }
 
-function ClaimForm() {
-  const { refreshUser } = useAuth()
-  const { showToast } = useToast()
-  const [phone, setPhone] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    if (password.length < 8) { setError('비밀번호를 8자 이상으로 적어 주세요.'); return }
-    setBusy(true)
-    setError('')
-    try {
-      await userApi.claim({ phone, password })
-      await refreshUser()
-      showToast('이제 다른 휴대폰에서도 열 수 있어요')
-    } catch (err) {
-      setError(errorText(err, '저장하지 못했어요. 다시 해 주세요.'))
-      setBusy(false)
-    }
-  }
-  return (
-    <form onSubmit={submit} className="space-y-5 pt-3">
-      <p>지금은 이 휴대폰에서만 열려요. 전화번호를 적어 두면 휴대폰을 바꿔도 달력이 그대로 남아요.</p>
-      <Field label="전화번호" htmlFor="cl-ph">
-        <input id="cl-ph" type="tel" inputMode="numeric" className="field" required autoComplete="tel-national" placeholder="01012345678"
-          value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} />
-      </Field>
-      <Field label="비밀번호 정하기" htmlFor="cl-pw" hint="8자 이상"><PasswordInput id="cl-pw" isNew value={password} onChange={setPassword} /></Field>
-      <ErrorNote>{error}</ErrorNote>
-      <button type="submit" className="btn btn-ink" disabled={busy}>{busy ? '저장하는 중' : '내 달력 보관하기'}</button>
-    </form>
-  )
-}
-
 function EditableRow({ label, value, type = 'text', onSave }: { label: string; value: string; type?: string; onSave: (v: string) => Promise<unknown> }) {
   const [draft, setDraft] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -248,7 +213,6 @@ export default function SettingsPage() {
   const navigate = useNavigate()
   const [leaving, setLeaving] = useState(false)
   if (!user) return null
-  const guest = user.auth_provider === 'guest'
 
   const leave = async (remove: boolean) => {
     // 이 기기로 남의 알림이 오지 않게 먼저 끈다. 실패해도 나가는 건 막지 않는다.
@@ -262,9 +226,9 @@ export default function SettingsPage() {
       }
     }
     logout()
-    navigate('/start', { replace: true })
+    navigate('/', { replace: true })
   }
-  const saveMe = async (data: { username?: string; phone?: string }) => {
+  const saveMe = async (data: { phone: string }) => {
     await userApi.updateMe(data)
     await refreshUser()
     showToast('저장했어요')
@@ -275,18 +239,13 @@ export default function SettingsPage() {
       <h1 className="px-5 pt-7 text-2xl font-bold">설정</h1>
       <Section title="알림 받는 곳"><PushRow /><FeedRow /></Section>
       <Section title="보기"><TextSizeRow /></Section>
-      <Section title={guest ? '내 달력 보관하기' : '내 계정'}>
-        {guest ? <ClaimForm /> : (
-          <>
-            <EditableRow label="이름" value={user.username} onSave={(username) => saveMe({ username })} />
+      <Section title="내 계정">
             <EditableRow label="전화번호" type="tel" value={user.phone ?? ''} onSave={(phone) => saveMe({ phone })} />
             {user.auth_provider === 'email' && <PasswordRow />}
             {user.is_admin && <Link to="/admin" className="flex min-h-14 items-center border-b border-line">관리자 화면</Link>}
-          </>
-        )}
       </Section>
       <div className="px-5 pt-9">
-        {!guest && <button type="button" className="btn btn-line" onClick={() => leave(false)}>로그아웃</button>}
+        <button type="button" className="btn btn-line" onClick={() => leave(false)}>로그아웃</button>
         {leaving ? (
           <div className="mt-3 rounded-lg bg-redwash p-4" role="alert">
             <p className="mb-3">적어 둔 것과 알림을 모두 지워요. 되돌릴 수 없어요.</p>
@@ -297,7 +256,7 @@ export default function SettingsPage() {
           </div>
         ) : (
           <button type="button" className="mt-2 min-h-11 underline underline-offset-4" onClick={() => setLeaving(true)}>
-            {guest ? '달력 모두 지우기' : '탈퇴하고 모두 지우기'}
+            탈퇴하고 모두 지우기
           </button>
         )}
         <p className="mt-4 flex gap-5 text-ink2">

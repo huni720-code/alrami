@@ -3,14 +3,14 @@ import { BackBar } from '../components/ui'
 export default function Privacy() {
   return (
     <div className="mx-auto max-w-lg">
-      <BackBar title="개인정보처리방침" fallback="/start" />
+      <BackBar title="개인정보처리방침" fallback="/" />
 
       <div className="space-y-6 px-5 pt-3 pb-12 leading-relaxed">
         <section>
           <h2 className="mb-1.5 text-lg font-bold">1. 수집하는 개인정보</h2>
           <ul className="list-disc pl-5 mt-2 space-y-1">
             <li>이메일 주소 (선택)</li>
-            <li>이름·전화번호 (회원 식별과 로그인용. 가입 없이 쓰면 수집하지 않습니다)</li>
+            <li>전화번호 (회원 식별과 로그인용)</li>
             <li>달력에 적은 내용: 이름·품목·회사·날짜·금액·알림 시각·메모 (달력과 알림 제공용)</li>
             <li>
               누구 것인지 적은 이름 (예: "우리집", "엄마집", "아들". 이용자가 직접 적는 호칭으로,

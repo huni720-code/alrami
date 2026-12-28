@@ -10,13 +10,15 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
+from conftest import sign_up
+
 from app.core.clock import KST, today_kst
 from app.models.contract import Contract
 from app.models.reminder import ContractReminder, PushSubscription, ReminderSend
 from app.models.user import User
 from app.services import reminders as rem
 from app.services.ics import _fold, _trigger
-from app.services.schedule import add_months, fee_on, full_name, payment_dates
+from app.services.schedule import add_months, category_from_name, fee_on, full_name, left_label, payment_dates
 
 
 def make(client, **kw):
@@ -93,7 +95,7 @@ def test_rejects_bad_input(me, bad):
 
 def test_cannot_touch_other_users_items(client, me):
     c = make(me)
-    other = client.post("/api/auth/guest").json()["access_token"]
+    other = sign_up(client, "01055556666")
     h = {"Authorization": f"Bearer {other}"}
     assert me.get(f"/api/contracts/{c['id']}", headers=h).status_code == 404
     assert me.patch(f"/api/contracts/{c['id']}", json={"name": "x"}, headers=h).status_code == 404
@@ -180,7 +182,7 @@ def test_reminder_fires_once_at_chosen_time(me, db, outbox):
     assert rem.run_due_reminders(db, at(d, "20:30")) == 1
     assert rem.run_due_reminders(db, at(d, "21:00")) == 0
     assert rem.run_due_reminders(db, at(d + timedelta(days=1), "20:30")) == 0
-    assert outbox == [("엄마 정수기, 10일 뒤 끝나요", "약정 종료일 5월 20일\n전화하기")]
+    assert outbox == [("엄마 정수기, 10일 뒤 끝나요", "끝나는 날 5월 20일\n전화하기")]
 
 
 def test_missed_reminder_is_caught_up_next_day(me, db, outbox):
@@ -264,12 +266,37 @@ def test_push_endpoint_allowlist(me):
 
 # ── 계정 ────────────────────────────────────────────────────
 
-def test_guest_claims_account_and_keeps_items(client, me):
-    make(me)
-    assert me.post("/api/users/me/claim", json={"phone": "010-1234-5678", "password": "password1"}).status_code == 200
-    res = client.post("/api/auth/login", json={"identifier": "01012345678", "password": "password1"})
-    h = {"Authorization": f"Bearer {res.json()['access_token']}"}
-    assert len(client.get("/api/contracts", headers=h).json()) == 1
+def test_estimate_works_before_sign_up(client):
+    res = client.get("/api/contracts/estimate", params={"start_date": "2026-12-28", "term_months": 24})
+    assert res.json()["end_date"] == "2028-12-28"
+    assert client.get("/api/contracts/provider-info").status_code == 200
+    assert client.get("/api/contracts").status_code == 401
+    assert client.get("/api/contracts/owners").status_code == 401
+
+
+@pytest.mark.parametrize("day,expected", [
+    (date(2026, 12, 28), "오늘"), (date(2026, 12, 29), "내일"), (date(2027, 2, 26), "60일 남음"),
+    (date(2027, 2, 27), "1개월 남음"), (date(2027, 3, 28), "3개월 남음"), (date(2028, 12, 27), "1년 11개월 남음"),
+    (date(2028, 12, 28), "2년 남음"), (date(2026, 12, 20), "8일 지남"),
+])
+def test_left_label(day, expected):
+    assert left_label(day, date(2026, 12, 28)) == expected
+
+
+def test_category_comes_only_from_clear_names(me):
+    assert [category_from_name(n) for n in ("아들 핸드폰", "엄마집 인터넷", "거실 tv", "쿠폰 만료", "정수기")] == [
+        "휴대폰", "인터넷", "TV", "약정", "약정"]
+    c = make(me, kind="contract", category="약정", name="아들 핸드폰", end_date="2030-01-01", pay_day=None)
+    assert c["category"] == "휴대폰"
+    assert me.patch(f"/api/contracts/{c['id']}", json={"name": "엄마 인터넷", "category": "약정"}).json()["category"] == "인터넷"
+
+
+def test_switch_from_end_date_to_monthly(me):
+    c = make(me, kind="contract", category="약정", name="멜론", end_date="2030-01-01", pay_day=None)
+    res = me.patch(f"/api/contracts/{c['id']}", json={
+        "kind": "subscription", "category": "구독", "end_date": None, "start_date": None, "term_months": None,
+        "pay_day": 5, "pay_cycle": "monthly"}).json()
+    assert (res["end_date"], res["pay_day"], res["kind"]) == (None, 5, "subscription")
 
 
 def test_phone_only_register_works(client):
@@ -318,7 +345,7 @@ def test_owner_can_be_cleared_and_is_private(me, client):
     assert me.patch(f"/api/contracts/{c['id']}", json={"owner_label": ""}).json()["owner_label"] is None
     assert me.get("/api/contracts/owners").json() == []
     make(me, owner_label="아들")
-    other = client.post("/api/auth/guest").json()["access_token"]
+    other = sign_up(client, "01055556666")
     assert client.get("/api/contracts/owners", headers={"Authorization": f"Bearer {other}"}).json() == []
 
 

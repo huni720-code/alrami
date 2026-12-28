@@ -16,7 +16,9 @@ from app.schemas.contract import (
     ContractCreate, ContractRenew, ContractResponse, ContractUpdate, ProviderInfoResponse,
     ReminderIn, RenewResponse,
 )
-from app.services.schedule import add_months, display_name, fee_on, next_payment, owner_labels
+from app.services.schedule import (
+    GENERIC_CATEGORY, add_months, category_from_name, display_name, fee_on, left_label, next_payment, owner_labels,
+)
 
 router = APIRouter(prefix="/contracts", tags=["약정"])
 
@@ -54,6 +56,7 @@ def _to_response(c: Contract) -> dict:
         "next_payment_date": next_pay,
         "next_payment_amount": fee_on(c, next_pay) if next_pay else None,
         "dday": dday,
+        "left_label": left_label(c.end_date or next_pay, today) if c.end_date or next_pay else None,
         "status": _status(dday) if dday is not None else None,
     }
 
@@ -89,14 +92,13 @@ def _own(db: Session, contract_id: int, user: User) -> Contract:
     return contract
 
 
-# ── 종료일 미리 계산 (DB 저장 없음) ──────────────────────────────
+# ── 종료일 미리 계산 (DB 저장 없음, 가입 전에도 쓴다) ──────────────────────────────
 # 주의: /{contract_id} 파라미터 라우트보다 먼저 등록해야 충돌 없음
 
 @router.get("/estimate")
 def estimate_contract(
     start_date: date = Query(...),
     term_months: int = Query(..., ge=1, le=120),
-    current_user: User = Depends(get_current_user),  # noqa: ARG001
 ):
     end = add_months(start_date, term_months)
     return {"end_date": str(end), "dday": _dday(end)}
@@ -117,7 +119,6 @@ def list_owners(db: Session = Depends(get_db), current_user: User = Depends(get_
 def list_provider_info(
     provider: Optional[str] = None,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),  # noqa: ARG001
 ):
     q = db.query(ProviderInfo)
     if provider:
@@ -169,6 +170,9 @@ def create_contract(
     if body.end_date is None and body.start_date and body.term_months:
         data["end_date"] = add_months(body.start_date, body.term_months)
 
+    if data["category"] == GENERIC_CATEGORY:
+        data["category"] = category_from_name(data["name"] or "")
+
     contract = Contract(user_id=current_user.id, is_active=True, **data)
     _set_reminders(contract, body.reminders if body.reminders is not None else _default_reminders(contract))
     db.add(contract)
@@ -195,6 +199,8 @@ def update_contract(
     for field in ("name", "owner_label"):
         if field in data:
             data[field] = data[field] or None
+    if data.get("name") and data.get("category", contract.category) == GENERIC_CATEGORY:
+        data["category"] = category_from_name(data["name"])
     prev_end = contract.end_date
 
     for field, value in data.items():

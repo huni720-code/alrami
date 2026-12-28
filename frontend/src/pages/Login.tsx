@@ -5,6 +5,7 @@ import { AuthPage, PasswordInput } from '../components/AuthPage'
 import { ErrorNote, Field } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { authApi, errorText } from '../lib/api'
+import { afterAuth } from '../lib/draft'
 
 const KAKAO_CLIENT_ID = import.meta.env.VITE_KAKAO_CLIENT_ID
 const KAKAO_REDIRECT_URI = import.meta.env.VITE_KAKAO_REDIRECT_URI
@@ -25,7 +26,7 @@ export default function Login() {
     try {
       const res = await authApi.login({ identifier, password })
       await login(res.data.access_token)
-      navigate('/calendar', { replace: true })
+      navigate(afterAuth(), { replace: true })
     } catch (err) {
       setError(errorText(err, '로그인하지 못했어요. 잠시 뒤 다시 해 주세요.'))
       setBusy(false)
@@ -38,7 +39,7 @@ export default function Login() {
   }
 
   return (
-    <AuthPage title="전에 쓰던 달력 열기">
+    <AuthPage title="로그인">
       {message && <p role="status" className="mb-5 rounded-lg bg-bluewash px-4 py-3">{message}</p>}
       <form onSubmit={submit} className="space-y-5">
         <Field label="전화번호 또는 이메일" htmlFor="li-id">

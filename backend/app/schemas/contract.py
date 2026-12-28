@@ -101,6 +101,7 @@ class ContractResponse(BaseModel):
     penalty_fee: Optional[int]
     device_subsidy: Optional[int]
     is_active: bool
+    left_label: Optional[str]  # '1년 11개월 남음'. 끝나는 날이 없으면 다음 결제일까지
     dday: Optional[int]    # 끝나는 날까지. 양수=남은 일수, 0=당일, 음수=지남
     status: Optional[str]  # 여유 | 점검 | 임박 | 지남 (백엔드 판정)
     decision: Optional[str] = None  # keep | switch | None

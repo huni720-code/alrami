@@ -1,40 +1,28 @@
 import { Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import type { Anchor, Kind, Reminder } from '../lib/api'
-import { DAY_PRESETS, anchorLabel, daysBeforeLabel, timeLabel } from '../lib/format'
+import { anchorLabel, daysBeforeLabel, timeLabel } from '../lib/format'
 
 const TIMES = Array.from({ length: 48 }, (_, i) => `${String(i >> 1).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
 const MAX = 10
 
+/** 며칠 전인지 숫자로 바로 적는다. 0은 그날. */
 function DaysField({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
-  const [typing, setTyping] = useState(!DAY_PRESETS.includes(value))
   const [text, setText] = useState(String(value))
-  if (typing) {
-    return (
-      <span className="flex basis-full items-center gap-2">
-        <input className="field w-20! text-center" inputMode="numeric" aria-label={`${label}, 며칠 전`} value={text} autoFocus={text === ''}
-          onChange={(e) => {
-            const t = e.target.value.replace(/\D/g, '').slice(0, 3)
-            setText(t)
-            if (t !== '') onChange(Math.min(365, Number(t)))
-          }}
-          onBlur={() => setText(String(value))} />
-        <span className="whitespace-nowrap">일 전</span>
-        <button type="button" className="ml-auto min-h-11 px-1 text-sm whitespace-nowrap underline underline-offset-4"
-          onClick={() => { setTyping(false); if (!DAY_PRESETS.includes(value)) onChange(7) }}>
-          고르기
-        </button>
-      </span>
-    )
-  }
+  // 예전 버전에서 만든 '지난 뒤' 알림
+  if (value < 0) return <span className="flex min-h-13 items-center px-1">{daysBeforeLabel(value)}</span>
   return (
-    <select className="field w-auto! min-w-0 flex-1 basis-32" aria-label={`${label}, 언제`} value={value}
-      onChange={(e) => {
-        if (e.target.value === 'custom') { setText(''); setTyping(true) } else onChange(Number(e.target.value))
-      }}>
-      {DAY_PRESETS.map((d) => <option key={d} value={d}>{daysBeforeLabel(d)}</option>)}
-      <option value="custom">며칠 전인지 직접 적기</option>
-    </select>
+    <span className="flex items-center gap-2">
+      <input className="field w-18! px-2! text-center" inputMode="numeric" aria-label={`${label}, 며칠 전`} value={text}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => {
+          const t = e.target.value.replace(/\D/g, '').slice(0, 3)
+          setText(t)
+          if (t !== '') onChange(Math.min(365, Number(t)))
+        }}
+        onBlur={() => setText(String(value))} />
+      <span className="whitespace-nowrap">{value === 0 ? '그날' : '일 전'}</span>
+    </span>
   )
 }
 
@@ -58,7 +46,7 @@ export default function ReminderEditor({ kind, anchors, value, onChange }: {
 
   return (
     <div>
-      {value.length === 0 && <p className="mb-3 text-ink2">알림 없이 달력에만 적어 둬요.</p>}
+      {value.length === 0 && <p className="mb-3 text-ink2">알림 없이 적어만 둬요.</p>}
       <ul className="space-y-3">
         {value.map((r, i) => anchors.includes(r.anchor) && (
           <li key={r.key} className="flex items-start gap-1 rounded-lg bg-field py-3 pr-1 pl-3">
@@ -68,7 +56,7 @@ export default function ReminderEditor({ kind, anchors, value, onChange }: {
                   {anchors.map((a) => <option key={a} value={a}>{anchorLabel(a, kind)}</option>)}
                 </select>
               )}
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-3">
               <DaysField label={`알림 ${i + 1}`} value={r.days_before} onChange={(days_before) => patch(i, { days_before })} />
               <select className="field w-auto! min-w-0 flex-1 basis-32" aria-label={`알림 ${i + 1}, 몇 시`} value={r.at_time} onChange={(e) => patch(i, { at_time: e.target.value })}>
                 {TIMES.map((t) => <option key={t} value={t}>{timeLabel(t)}</option>)}

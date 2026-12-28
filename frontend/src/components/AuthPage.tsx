@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { BackBar } from './ui'
 
-export function AuthPage({ title, back = '/start', children }: { title: string; back?: string; children: ReactNode }) {
+export function AuthPage({ title, back = '/', children }: { title: string; back?: string; children: ReactNode }) {
   return (
     <div className="mx-auto max-w-md pb-12">
       <BackBar fallback={back} />

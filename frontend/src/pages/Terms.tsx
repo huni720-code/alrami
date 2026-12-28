@@ -3,7 +3,7 @@ import { BackBar } from '../components/ui'
 export default function Terms() {
   return (
     <div className="mx-auto max-w-lg">
-      <BackBar title="서비스 이용약관" fallback="/start" />
+      <BackBar title="서비스 이용약관" fallback="/" />
 
       <div className="space-y-6 px-5 pt-3 pb-12 leading-relaxed">
         <section>
@@ -25,7 +25,7 @@ export default function Terms() {
         <section>
           <h2 className="mb-1.5 text-lg font-bold">제3조 (서비스 이용)</h2>
           <p>
-            이용자는 가입하거나 가입 없이 정보를 적고 만료 알림을 받을 수 있습니다.
+            이용자는 가입하고 정보를 적어 만료 알림을 받을 수 있습니다.
             알림과 진단은 이용자가 입력한 정보를 기반으로 하므로, 입력이 정확하지 않으면
             결과도 정확하지 않을 수 있습니다. 실제 약정 조건은 해당 통신사·렌탈사에서
             직접 확인하시기 바랍니다.

@@ -55,9 +55,14 @@ def client(db):
     return TestClient(app)
 
 
+def sign_up(client, phone):
+    client.post("/api/auth/register", json={"phone": phone, "password": "password1"}).raise_for_status()
+    return client.post("/api/auth/login", json={"identifier": phone, "password": "password1"}).json()["access_token"]
+
+
 @pytest.fixture
 def me(client):
-    token = client.post("/api/auth/guest").json()["access_token"]
+    token = sign_up(client, "01011112222")
     client.headers["Authorization"] = f"Bearer {token}"
     return client
 

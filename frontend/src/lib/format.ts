@@ -25,19 +25,11 @@ export function fullDate(iso: string) {
 
 export const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
 
-export function daysLeft(n: number) {
-  if (n === 0) return '오늘'
-  if (n === 1) return '내일'
-  return n > 0 ? `${n}일 남음` : `${-n}일 지남`
-}
-
 export function timeLabel(hhmm: string) {
   const [h, m] = hhmm.split(':').map(Number)
   const half = h < 12 ? '오전' : '오후'
   return `${half} ${h % 12 || 12}시${m ? ` ${m}분` : ''}`
 }
-
-export const DAY_PRESETS = [0, 1, 3, 7, 14, 30, 60, -7]
 
 export function daysBeforeLabel(n: number) {
   const named: Record<number, string> = { 0: '당일', 1: '하루 전', 7: '일주일 전', 30: '30일 전', 60: '60일 전', [-7]: '지나고 일주일 뒤' }

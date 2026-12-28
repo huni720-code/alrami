@@ -6,7 +6,7 @@ export default function ProtectedRoute({ children, adminOnly = false }: { childr
   const { user, loading, offline } = useAuth()
   if (loading) return <Loading />
   if (offline && !user) return <LoadFailed onRetry={() => window.location.reload()} />
-  if (!user) return <Navigate to="/start" replace />
-  if (adminOnly && !user.is_admin) return <Navigate to="/calendar" replace />
+  if (!user) return <Navigate to="/" replace />
+  if (adminOnly && !user.is_admin) return <Navigate to="/" replace />
   return <>{children}</>
 }

@@ -2,7 +2,7 @@
   "name": "만기톡",
   "short_name": "만기톡",
   "id": "/",
-  "start_url": "/calendar",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "lang": "ko",

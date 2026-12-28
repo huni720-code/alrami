@@ -125,7 +125,7 @@ function Decide({ item, onChange }: { item: Item; onChange: (i: Item) => void })
         }} />
       ) : (
         <div className="grid gap-2">
-          <button type="button" className="btn btn-ink" onClick={() => setRenewing(true)}>새로 약정했어요</button>
+          <button type="button" className="btn btn-ink" onClick={() => setRenewing(true)}>새 날짜로 이어 적기</button>
           <button type="button" className="btn btn-line" disabled={busy} onClick={() => decide('keep')}>그대로 쓸게요</button>
         </div>
       )}
@@ -176,7 +176,7 @@ export default function ItemPage() {
     try {
       await itemApi.remove(id)
       showToast('지웠어요')
-      navigate('/calendar', { replace: true })
+      navigate('/', { replace: true })
     } catch (e) {
       showToast(errorText(e, '지우지 못했어요'), 'error')
       setBusy(false)

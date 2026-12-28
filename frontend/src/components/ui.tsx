@@ -15,7 +15,7 @@ export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   )
 }
 
-export function BackBar({ title, fallback = '/calendar' }: { title?: string; fallback?: string }) {
+export function BackBar({ title, fallback = '/' }: { title?: string; fallback?: string }) {
   const navigate = useNavigate()
   const { key } = useLocation()
   // 알림을 눌러 바로 들어온 경우엔 뒤로 갈 곳이 없다.

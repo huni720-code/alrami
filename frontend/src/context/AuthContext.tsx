@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       authApi.me()
         .then((res) => setUser(res.data))
         .catch((err) => {
-          // 인터넷이 잠깐 끊긴 것만으로 로그아웃시키지 않는다. 손님 계정은 되찾을 길이 없다.
+          // 인터넷이 잠깐 끊긴 것만으로 로그아웃시키지 않는다.
           if (!err.response || err.response.status >= 500) {
             setOffline(true)
             return

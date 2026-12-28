@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 class UserCreate(BaseModel):
     # 식별자(아이디) = 전화번호(필수). 이메일은 선택.
     phone: str
-    username: str
+    username: str = "회원"
     email: Optional[EmailStr] = None
     password: str
 
@@ -42,19 +42,6 @@ class UserResponse(BaseModel):
 class UserUpdate(BaseModel):
     phone: Optional[str] = None
     username: Optional[str] = None
-
-
-class ClaimRequest(BaseModel):
-    """가입 없이 쓰던 계정에 전화번호와 비밀번호를 붙인다."""
-    phone: str
-    password: str
-
-    @field_validator("password")
-    @classmethod
-    def password_min_length(cls, v: str) -> str:
-        if len(v) < 8:
-            raise ValueError("비밀번호는 8자 이상이어야 합니다.")
-        return v
 
 
 class LoginRequest(BaseModel):

@@ -8,7 +8,7 @@ import MonthSheet from '../components/MonthSheet'
 import { LoadFailed, Loading } from '../components/ui'
 import { calendarApi } from '../lib/api'
 import type { CalendarEvent, MonthView } from '../lib/api'
-import { daysLeft, eventLabel, monthDay, weekday, won } from '../lib/format'
+import { eventLabel, monthDay, weekday, won } from '../lib/format'
 
 function EventRow({ e, withDate }: { e: CalendarEvent; withDate: boolean }) {
   return (
@@ -26,7 +26,7 @@ function EventRow({ e, withDate }: { e: CalendarEvent; withDate: boolean }) {
           <b className="block truncate text-[1.0625rem]">{e.name}</b>
           <span className={e.type === 'pay' ? 'text-ink2' : 'text-red'}>{e.owner && `${e.owner} · `}{eventLabel(e)}</span>
         </span>
-        <span className={`shrink-0 ${e.days_left >= 0 && e.days_left <= 7 ? 'font-bold' : 'text-ink2'}`}>{daysLeft(e.days_left)}</span>
+        <span className={`shrink-0 ${e.days_left >= 0 && e.days_left <= 7 ? 'font-bold' : 'text-ink2'}`}>{e.left_label}</span>
       </Link>
     </li>
   )
@@ -150,7 +150,7 @@ export default function CalendarPage() {
           ) : view.item_count === 0 ? (
             <section className="px-5 pt-7">
               <h2 className="text-xl font-bold">아직 비어 있어요</h2>
-              <p className="mt-1 mb-5">휴대폰 약정부터 적어 보세요. 정확한 날짜를 몰라도 가입한 달만 알면 돼요.</p>
+              <p className="mt-1 mb-5">휴대폰 약정부터 적어 보세요. 시작한 날과 몇 년짜리인지만 알면 돼요.</p>
               <Link to="/add" className="btn btn-ink">첫 줄 적기</Link>
             </section>
           ) : (
