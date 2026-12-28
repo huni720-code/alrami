@@ -1,8 +1,4 @@
 import axios from 'axios'
-import type { DashboardKpi } from '../types/kpi'
-import type { ImportExpenseItem, ImportResult } from '../types/importExpense'
-
-export type { DashboardKpi }
 
 // 개발: '/api'(vite 프록시 → localhost:8000). 배포: VITE_API_URL=https://<백엔드>/api
 const api = axios.create({
@@ -24,7 +20,7 @@ api.interceptors.response.use(
     const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/register')
     if (err.response?.status === 401 && !isAuthEndpoint) {
       localStorage.removeItem('access_token')
-      window.location.href = '/login'
+      window.location.href = '/'
     }
     return Promise.reject(err)
   }
@@ -35,7 +31,7 @@ export default api
 // Auth
 export const authApi = {
   // 식별자(아이디) = 전화번호(필수). 이메일은 선택.
-  register: (data: { phone: string; username: string; email?: string; password: string }) =>
+  register: (data: { phone: string; password: string }) =>
     api.post('/auth/register', data),
   // identifier: 전화번호 또는 이메일 둘 다 허용(백엔드가 '@'로 구분).
   login: (data: { identifier: string; password: string }) =>
@@ -44,109 +40,19 @@ export const authApi = {
     api.post<{ message: string }>('/auth/forgot-password', data),
   resetPassword: (data: { phone: string; code: string; new_password: string }) =>
     api.post<{ message: string }>('/auth/reset-password', data),
-  me: () => api.get('/users/me'),
-}
-
-// Alarms
-export const alarmApi = {
-  list: () => api.get('/alarms/'),
-  create: (data: AlarmCreateInput) => api.post('/alarms/', data),
-  update: (id: number, data: Partial<AlarmCreateInput>) => api.patch(`/alarms/${id}`, data),
-  remove: (id: number) => api.delete(`/alarms/${id}`),
-}
-
-// Expenses
-export const expenseApi = {
-  list: (params?: { year?: number; month?: number }) => api.get('/expenses/', { params }),
-  summary: (params?: { year?: number; month?: number }) => api.get('/expenses/summary', { params }),
-  create: (data: ExpenseCreateInput) => api.post('/expenses/', data),
-  update: (id: number, data: Partial<ExpenseCreateInput>) => api.patch(`/expenses/${id}`, data),
-  remove: (id: number) => api.delete(`/expenses/${id}`),
-}
-
-// User Profile
-export interface UserProfile {
-  telecom_carrier: string | null
-  telecom_monthly_fee: number | null
-  contract_end_date: string | null
-  card_monthly_total: number | null
-  has_ott: boolean
-  has_rental: boolean
-  rental_end_date: string | null
-  alarm_days: string
-  onboarding_completed: boolean
-}
-
-export interface UserProfileUpdate {
-  telecom_carrier?: string | null
-  telecom_monthly_fee?: number | null
-  contract_end_date?: string | null
-  card_monthly_total?: number | null
-  has_ott?: boolean
-  has_rental?: boolean
-  rental_end_date?: string | null
-  alarm_days?: string
-  onboarding_completed?: boolean
-}
-
-export const userProfileApi = {
-  get: () => api.get<UserProfile>('/users/me/profile'),
-  update: (data: UserProfileUpdate) => api.patch<UserProfile>('/users/me/profile', data),
+  me: () => api.get<User>('/users/me'),
 }
 
 // Types
 export interface User {
   id: number
-  email: string
+  email: string | null
   username: string
   phone: string | null
   is_active: boolean
   is_admin: boolean
   auth_provider: string
   created_at: string
-}
-
-export interface Alarm {
-  id: number
-  title: string
-  description: string | null
-  alarm_time: string
-  days_of_week: number[]
-  is_active: boolean
-  user_id: number
-  created_at: string
-  updated_at: string
-}
-
-export interface AlarmCreateInput {
-  title: string
-  description?: string
-  alarm_time: string
-  days_of_week: number[]
-  is_active?: boolean
-}
-
-export interface Expense {
-  id: number
-  amount: string
-  category: string
-  description: string | null
-  expense_date: string
-  user_id: number
-  created_at: string
-}
-
-export interface ExpenseCreateInput {
-  amount: number
-  category: string
-  description?: string
-  expense_date: string
-}
-
-export interface ExpenseSummary {
-  total: string
-  by_category: Record<string, string>
-  count: number
 }
 
 // Admin
@@ -202,6 +108,12 @@ export interface AdminStats {
   contracts_active: number
   contracts_expiring_30d: number
   alarms_active: number
+  cards_count: number
+  telecom_count: number
+  expenses_total: number
+  last_crawl_month: string | null
+  push_devices: number
+  reminders_sent_30d: number
   switches_total: number
   switches_saving_annual: number
   logs_today: number
@@ -272,278 +184,152 @@ export interface SavedBenchmark extends BenchmarkItem {
   calculated_at: string
 }
 
-// Recommendation types
-export interface QuickEstimate {
-  input_amount: number
-  card_saving_monthly: number
-  telecom_saving_monthly: number
-  total_saving_monthly: number
-  total_saving_annual: number
-  matched_bracket: string
-}
-
-export interface MatchedCategory {
-  user_category: string
-  benefit_category: string
-  benefit_type: string
-  rate: number
-  monthly_max: number | null
-  user_spending: number
-  estimated_benefit: number
-  reason: string
-}
-
-export interface RecommendedCard {
-  card_id: number
-  name: string
-  company: string
-  annual_fee: number
-  apply_url: string | null
-  estimated_monthly_benefit: number
-  net_monthly_benefit: number
-  matched_categories: MatchedCategory[]
-}
-
-export interface CardRecommendation {
-  cards: RecommendedCard[]
-  monthly_benefit: number
-  annual_benefit: number
-  data_quality: 'actual' | 'estimated'
-}
-
-export interface TelecomRecommendedPlan {
-  carrier: string
-  plan_name: string
-  monthly_fee: number
-}
-
-export interface TelecomRecommendation {
-  current_fee: number
-  recommended_plan: TelecomRecommendedPlan
-  monthly_saving: number
-  annual_saving: number
-}
-
-export interface Portfolio {
-  card_recommendation: CardRecommendation
-  telecom_recommendation: TelecomRecommendation | null
-  total_monthly_saving: number
-  total_annual_saving: number
-}
-
-export interface TelecomEstimate {
-  current_fee: number
-  saving_monthly: number
-  saving_annual: number
-  label: string
-  // 결정 카드: 선택약정 할인 소멸/재약정 시나리오 (백엔드 계산)
-  lapse_monthly: number
-  lapse_increase_monthly: number
-  reattach_monthly: number
-  assumption: string
-}
-
-export const recommendationApi = {
-  quickEstimate: (amount: number) =>
-    api.get<QuickEstimate>('/recommendations/quick-estimate', { params: { amount } }),
-  telecomEstimate: (currentFee: number) =>
-    api.get<TelecomEstimate>('/recommendations/telecom-estimate', { params: { current_fee: currentFee } }),
-  portfolio: () => api.get<Portfolio>('/recommendations/portfolio'),
-}
-
-export const benchmarkApi = {
-  market: () => api.get<MarketBenchmark[]>('/benchmarks/market'),
-}
-
 export const userApi = {
-  getProfile: () => api.get<UserProfile>('/users/me/profile'),
-  updateProfile: (data: UserProfileUpdate) => api.patch<UserProfile>('/users/me/profile', data),
   updateMe: (data: { phone?: string; username?: string }) => api.patch<User>('/users/me', data),
   changePassword: (data: { current_password: string; new_password: string }) =>
     api.patch('/users/me/password', data),
   deleteMe: () => api.delete('/users/me'),
 }
 
-// MyCards types
-export interface MyCard {
+// ── 달력에 적는 항목 (약정·구독·직접 정한 날짜) ──────────────────
+
+export type Kind = 'contract' | 'subscription' | 'etc'
+export type Anchor = 'end' | 'pay' | 'promo'
+
+export interface Reminder {
+  anchor: Anchor
+  days_before: number  // 음수 = 지난 뒤
+  at_time: string      // HH:MM, 30분 단위
+  is_on: boolean
+}
+
+export interface Item {
   id: number
-  card_id: number
-  card_name: string
-  card_company: string
-  nickname: string | null
-  last_4_digits: string | null
-  performance_target: number | null
-  this_month_spent: number
-  remaining: number
-  achieved: boolean
-}
-
-export interface CardCatalogItem {
-  id: number
-  name: string
-  company: string
-  annual_fee: number
-}
-
-export interface SmsParseResult {
-  parsed: {
-    card_company: string
-    amount: number
-    merchant: string | null
-  }
-  matched_card: {
-    card_name: string
-    this_month_spent: number
-    performance_target: number
-    remaining: number
-    achieved: boolean
-  } | null
-  message: string
-}
-
-export interface CardTransaction {
-  id: number
-  user_card_id: number | null
-  card_name: string | null
-  amount: number
-  merchant: string | null
-  transaction_at: string
-}
-
-export const dashboardApi = {
-  kpi: () => api.get<DashboardKpi>('/dashboard/kpi'),
-}
-
-export const importApi = {
-  bulkSave: (items: ImportExpenseItem[]) =>
-    api.post<ImportResult>('/import/expenses', { items }),
-}
-
-// ── Contract (약정 watchdog) ─────────────────────────────────
-
-export interface ContractResponse {
-  id: number
+  kind: Kind
+  name: string | null
+  display_name: string
+  memo: string | null
   category: string
   provider: string
+  owner_label: string | null
   start_date: string | null
   term_months: number | null
-  monthly_fee: number | null
-  penalty_fee: number | null
-  device_subsidy: number | null
-  owner_label: string | null
-  end_date: string
+  end_date: string | null
   accuracy: 'estimated' | 'confirmed'
+  monthly_fee: number | null
+  current_fee: number | null
+  pay_cycle: 'monthly' | 'yearly'
+  pay_day: number | null
+  pay_month: number | null
+  next_payment_date: string | null
+  next_payment_amount: number | null
+  promo_end_date: string | null
+  fee_after_promo: number | null
   is_active: boolean
-  dday: number
-  status: '여유' | '점검' | '임박' | '지남'
+  dday: number | null
+  left_label: string | null
+  status: '여유' | '점검' | '임박' | '지남' | null
   decision: 'keep' | 'switch' | null
+  reminders: Reminder[]
 }
 
-export interface ContractCreateInput {
-  category: string
-  provider: string
-  start_date?: string       // YYYY-MM-DD (start+term 경로)
-  term_months?: number
-  end_date?: string         // YYYY-MM-DD (confirmed 직접 입력 경로)
-  monthly_fee?: number
-  penalty_fee?: number
-  device_subsidy?: number
-  owner_label?: string
-  accuracy?: 'estimated' | 'confirmed'
-}
-
-export interface ContractUpdateInput {
+export interface ItemInput {
+  kind?: Kind
   category?: string
-  provider?: string
-  start_date?: string
-  term_months?: number
-  end_date?: string         // confirmed 승격 시 직접 override
-  monthly_fee?: number
-  penalty_fee?: number
-  device_subsidy?: number
+  name?: string | null
+  memo?: string | null
+  provider?: string | null
   owner_label?: string | null
+  start_date?: string | null
+  term_months?: number | null
+  end_date?: string | null
   accuracy?: 'estimated' | 'confirmed'
-  is_active?: boolean
+  monthly_fee?: number | null
+  pay_cycle?: 'monthly' | 'yearly'
+  pay_day?: number | null
+  pay_month?: number | null
+  promo_end_date?: string | null
+  fee_after_promo?: number | null
   decision?: 'keep' | 'switch' | null
+  reminders?: Reminder[]
 }
 
-export interface ContractEstimate {
-  end_date: string
-  dday: number
-}
-
-export interface ProviderInfo {
-  provider: string
-  short_number: string | null
-  center_number: string | null
-  app_name: string | null
-  check_path: string | null
-  category_hint: string | null
-}
-
-export const contractApi = {
-  list: (activeOnly = true) =>
-    api.get<ContractResponse[]>('/contracts', { params: { active_only: activeOnly } }),
-  create: (data: ContractCreateInput) =>
-    api.post<ContractResponse>('/contracts', data),
-  update: (id: number, data: ContractUpdateInput) =>
-    api.patch<ContractResponse>(`/contracts/${id}`, data),
-  remove: (id: number) =>
-    api.delete(`/contracts/${id}`),
+export const itemApi = {
+  list: () => api.get<Item[]>('/contracts'),
+  get: (id: number) => api.get<Item>(`/contracts/${id}`),
+  create: (data: ItemInput) => api.post<Item>('/contracts', data),
+  update: (id: number, data: ItemInput) => api.patch<Item>(`/contracts/${id}`, data),
+  remove: (id: number) => api.delete(`/contracts/${id}`),
+  renew: (id: number, data: { provider?: string; monthly_fee?: number; start_date: string; term_months: number }) =>
+    api.post<{ contract: Item; saving_annual: number | null }>(`/contracts/${id}/renew`, data),
   estimate: (startDate: string, termMonths: number) =>
-    api.get<ContractEstimate>('/contracts/estimate', {
+    api.get<{ end_date: string; dday: number }>('/contracts/estimate', {
       params: { start_date: startDate, term_months: termMonths },
     }),
-  providerInfo: (provider?: string) =>
-    api.get<ProviderInfo[]>('/contracts/provider-info', {
-      params: provider ? { provider } : undefined,
-    }),
 }
 
-// Switch Logs (전환기록)
-export interface SwitchLogCreate {
-  contract_id?: number
+export interface CalendarEvent {
+  date: string
+  type: Anchor
+  item_id: number
+  kind: Kind
+  name: string
+  owner: string | null
   category: string
-  provider: string
-  switched: boolean
-  estimated_saving_annual?: number
+  amount: number | null
+  days_left: number
+  left_label: string
+  status: Item['status']
 }
 
-export interface SwitchLogResponse {
-  id: number
-  contract_id: number | null
-  category: string
-  provider: string
-  switched: boolean
-  estimated_saving_annual: number | null
-  switched_at: string
+export interface MonthView {
+  today: string
+  year: number
+  month: number
+  total: number
+  remaining: number | null
+  after_promo_total: number | null
+  undated_count: number
+  item_count: number
+  owners: string[]
+  owner: string | null
+  events: CalendarEvent[]
+  upcoming: CalendarEvent[]
+  holidays: { date: string; name: string }[]
 }
 
-export interface SwitchLogSummary {
-  switch_count: number
-  total_saving_annual: number
+export const calendarApi = {
+  month: (year: number, month: number) => api.get<MonthView>('/calendar', { params: { year, month } }),
+  feed: () => api.get<{ token: string | null }>('/calendar/feed'),
+  feedOn: () => api.post<{ token: string }>('/calendar/feed'),
+  feedOff: () => api.delete('/calendar/feed'),
 }
 
-export const switchLogApi = {
-  create: (data: SwitchLogCreate) =>
-    api.post<SwitchLogResponse>('/switch-logs', data),
-  list: () =>
-    api.get<SwitchLogResponse[]>('/switch-logs'),
-  summary: () =>
-    api.get<SwitchLogSummary>('/switch-logs/summary'),
+export const pushApi = {
+  status: () => api.get<{ available: boolean; public_key: string | null; device_count: number }>('/push/status'),
+  subscribe: (sub: PushSubscriptionJSON) => api.post('/push/subscribe', { endpoint: sub.endpoint, keys: sub.keys }),
+  unsubscribe: (endpoint: string) => api.post('/push/unsubscribe', { endpoint }),
+  test: () => api.post('/push/test'),
 }
 
-export const myCardsApi = {
-  list: () => api.get<MyCard[]>('/my-cards'),
-  cardCatalog: () => api.get<CardCatalogItem[]>('/my-cards/card-catalog'),
-  add: (data: {
-    card_id: number
-    nickname?: string
-    last_4_digits?: string
-    performance_target?: number
-  }) => api.post<MyCard>('/my-cards', data),
-  remove: (userCardId: number) => api.delete(`/my-cards/${userCardId}`),
-  parseSms: (raw_sms: string) => api.post<SmsParseResult>('/my-cards/parse-sms', { raw_sms }),
-  transactions: (year: number, month: number) =>
-    api.get<CardTransaction[]>('/my-cards/transactions', { params: { year, month } }),
+export interface Offer {
+  key: string
+  name: string
+  url: string
+  description: string
+}
+
+export const offerApi = {
+  list: (category: string) => api.get<Offer[]>('/offers', { params: { category } }),
+}
+
+/** 서버가 준 설명(문장)이 있으면 그대로, 없으면 fallback. 422의 검증 배열도 풀어 준다. */
+export function errorText(err: unknown, fallback: string): string {
+  if (!axios.isAxiosError(err)) return fallback
+  if (!err.response) return '인터넷 연결을 확인해 주세요.'
+  const detail = err.response.data?.detail
+  if (typeof detail === 'string') return detail
+  const msg = Array.isArray(detail) ? detail[0]?.msg : null
+  if (typeof msg === 'string' && msg.startsWith('Value error, ')) return msg.slice('Value error, '.length)
+  return fallback
 }

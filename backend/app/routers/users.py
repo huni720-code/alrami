@@ -8,6 +8,8 @@ from app.core.deps import get_current_user
 from app.core.phone import InvalidPhoneError, normalize_phone
 from app.core.security import get_password_hash, verify_password
 from app.crud.user import get_user_by_phone
+from app.models.admin_log import AdminLog
+from app.models.crawl_task import CrawlTask
 from app.models.user import User
 from app.models.user_profile import UserProfile
 from app.schemas.user import (
@@ -81,7 +83,11 @@ def delete_me(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    current_user.is_active = False
+    # 개인정보처리방침대로 실제로 지운다. 약정·알림·기기 정보는 함께 삭제된다.
+    if current_user.is_admin or db.query(CrawlTask.id).filter(CrawlTask.created_by == current_user.id).first():
+        raise HTTPException(status_code=409, detail="관리자 계정은 앱에서 탈퇴할 수 없어요.")
+    db.query(AdminLog).filter(AdminLog.performed_by == current_user.id).delete()
+    db.delete(current_user)
     db.commit()
 
 

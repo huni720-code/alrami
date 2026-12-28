@@ -15,6 +15,7 @@ from sqlalchemy import func as sa_func
 from app.models.admin_log import AdminLog
 from app.models.alarm import Alarm
 from app.models.contract import Contract
+from app.models.reminder import PushSubscription, ReminderSend
 from app.models.contract_switch_log import ContractSwitchLog
 from app.models.crawl_task import CrawlTask
 from app.models.expense import Expense
@@ -124,6 +125,14 @@ def get_stats(db: Session = Depends(get_db), admin: User = Depends(require_admin
         "contracts_active": db.query(Contract).filter(Contract.is_active == True).count(),
         "contracts_expiring_30d": contracts_expiring,
         "alarms_active": db.query(Alarm).filter(Alarm.is_active == True).count(),
+        "cards_count": db.query(Card).filter(Card.is_latest.is_(True)).count(),
+        "telecom_count": db.query(TelecomPlan).count(),
+        "expenses_total": db.query(Expense).count(),
+        "last_crawl_month": db.query(sa_func.max(Card.data_month)).scalar(),
+        "push_devices": db.query(PushSubscription).count(),
+        "reminders_sent_30d": db.query(ReminderSend).filter(
+            ReminderSend.status == "sent", ReminderSend.created_at >= now - timedelta(days=30)
+        ).count(),
         "switches_total": switches_total,
         "switches_saving_annual": int(savings_raw or 0),
         "logs_today": db.query(AdminLog).filter(AdminLog.created_at >= today_start).count(),

@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 class UserCreate(BaseModel):
     # 식별자(아이디) = 전화번호(필수). 이메일은 선택.
     phone: str
-    username: str
+    username: str = "회원"
     email: Optional[EmailStr] = None
     password: str
 
@@ -28,7 +28,7 @@ class UserCreate(BaseModel):
 
 class UserResponse(BaseModel):
     id: int
-    email: str
+    email: Optional[str] = None  # 전화번호만으로 가입하면 없다
     username: str
     phone: Optional[str] = None
     is_active: bool

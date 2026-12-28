@@ -7,13 +7,11 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 
-async def send_email(to: str, subject: str, body_html: str) -> None:
-    # DEV FALLBACK ONLY — 사용자 노출 알림 채널은 카카오 알림톡 단일.
-    # 이 함수는 알림톡 키(KAKAO_ALIMTALK_KEY)가 없을 때만 개발용으로 호출됨.
-    # SMS(문자) 발송 코드는 원래 없음(설계상 카톡 단일). 삭제 금지.
+async def send_email(to: str, subject: str, body_html: str) -> bool:
+    # 알림 순서: 웹 푸시 → 카카오 알림톡 → 이메일 (app/services/reminders.py)
     if not settings.SENDGRID_API_KEY:
         logger.info("[EMAIL-DEV] to=%s subject=%s", to, subject)
-        return
+        return False
 
     payload = {
         "personalizations": [{"to": [{"email": to}]}],
@@ -33,8 +31,9 @@ async def send_email(to: str, subject: str, body_html: str) -> None:
         )
     if res.status_code not in (200, 202):
         logger.error("[EMAIL] 발송 실패 to=%s status=%s body=%s", to, res.status_code, res.text)
-    else:
-        logger.info("[EMAIL] 발송 완료 to=%s subject=%s", to, subject)
+        return False
+    logger.info("[EMAIL] 발송 완료 to=%s subject=%s", to, subject)
+    return True
 
 
 async def send_sms(phone: str, text: str) -> None:
@@ -51,10 +50,10 @@ async def send_sms(phone: str, text: str) -> None:
     logger.info("[SMS-DEV] to=%s text=%s", phone, text)
 
 
-async def send_kakao_alimtalk(to: str, template_code: str, variables: dict) -> None:
+async def send_kakao_alimtalk(to: str, template_code: str, variables: dict) -> bool:
     if not settings.KAKAO_ALIMTALK_KEY or not settings.KAKAO_SENDER_KEY:
         logger.info("[KAKAO-DEV] to=%s template=%s vars=%s", to, template_code, variables)
-        return
+        return False
 
     payload = {
         "senderKey": settings.KAKAO_SENDER_KEY,
@@ -73,7 +72,15 @@ async def send_kakao_alimtalk(to: str, template_code: str, variables: dict) -> N
             json=payload,
             timeout=10,
         )
-    if res.status_code != 200:
+    # NHN 게이트웨이는 실패도 HTTP 200으로 답하고 결과를 header에 담는다.
+    accepted = False
+    if res.status_code == 200:
+        try:
+            accepted = bool(res.json().get("header", {}).get("isSuccessful"))
+        except ValueError:
+            pass
+    if not accepted:
         logger.error("[KAKAO] 발송 실패 to=%s status=%s body=%s", to, res.status_code, res.text)
-    else:
-        logger.info("[KAKAO] 발송 완료 to=%s template=%s", to, template_code)
+        return False
+    logger.info("[KAKAO] 발송 완료 to=%s template=%s", to, template_code)
+    return True
